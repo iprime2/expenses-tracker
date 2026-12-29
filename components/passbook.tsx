@@ -1,0 +1,28 @@
+import { ExpenseRow } from "@/components/expense-row";
+import type { ExpenseDay } from "@/lib/data";
+import { dayLabel } from "@/lib/dates";
+import { formatNPR, todayInNepal } from "@/lib/format";
+
+/** Expenses by day, with the date in the margin like a bank passbook. */
+export function Passbook({ days, showTrip = true }: { days: ExpenseDay[]; showTrip?: boolean }) {
+  const year = todayInNepal().slice(0, 4);
+  return (
+    <ol className="border-t">
+      {days.map((day) => (
+        <li key={day.date} className="border-b py-2 lg:grid lg:grid-cols-[7.5rem_minmax(0,1fr)] lg:gap-4">
+          <div className="flex items-baseline justify-between py-1 pr-13 text-sm lg:block lg:py-3 lg:pr-0">
+            <h3 className="font-medium">
+              <time dateTime={day.date}>{dayLabel(day.date, year)}</time>
+            </h3>
+            <p className="text-muted-foreground tabular-nums">{formatNPR(day.total)}</p>
+          </div>
+          <ul>
+            {day.expenses.map((expense) => (
+              <ExpenseRow key={expense.id} expense={expense} showTrip={showTrip} />
+            ))}
+          </ul>
+        </li>
+      ))}
+    </ol>
+  );
+}

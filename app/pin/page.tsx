@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { signOut } from "@/app/actions";
+import { Gate } from "@/components/gate";
 import { PinForm } from "@/components/pin-form";
+import { Button } from "@/components/ui/button";
 import { getUser, isUnlocked } from "@/lib/session";
 
-export const metadata: Metadata = { title: "PIN · Expense Tracker" };
+export const metadata: Metadata = { title: "PIN" };
 
 export default async function PinPage() {
   const user = await getUser();
@@ -12,17 +14,18 @@ export default async function PinPage() {
   if (await isUnlocked(user)) redirect("/");
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-4">
-      <h1 className="text-2xl font-semibold">{user.hasPin ? "Enter your PIN" : "Set a PIN"}</h1>
-      <p className="mt-2 text-muted">
-        {user.hasPin
-          ? `Signed in as ${user.login}.`
-          : "Choose 4 digits. You'll enter them each time you open the app."}
-      </p>
+    <Gate
+      title={user.hasPin ? "Enter your PIN" : "Set a PIN"}
+      description={
+        user.hasPin ? `Signed in as ${user.login}.` : "Choose 4 digits. You'll enter them each time you open the app."
+      }
+    >
       <PinForm isNew={!user.hasPin} />
-      <form action={signOut} className="mt-2 text-center">
-        <button className="btn-quiet">Use a different account</button>
+      <form action={signOut} className="mt-8">
+        <Button variant="link" className="px-0 text-muted-foreground">
+          Use a different account
+        </Button>
       </form>
-    </main>
+    </Gate>
   );
 }

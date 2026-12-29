@@ -28,15 +28,15 @@ export async function GET(request: NextRequest) {
   }
   if (!isAllowedLogin(profile.login)) return to("/login?error=not-allowed");
 
+  // First sign-in only, so a starter trip the user deletes stays deleted.
   const [user] = await db()`
     WITH u AS (
       INSERT INTO users (github_id, github_login) VALUES (${profile.id}, ${profile.login})
       ON CONFLICT (github_id) DO UPDATE SET github_login = EXCLUDED.github_login
-      RETURNING id
+      RETURNING id, xmax = 0 AS is_new
     ), t AS (
       INSERT INTO trips (user_id, slug, name)
-      SELECT id, ${DEFAULT_TRIP.slug}, ${DEFAULT_TRIP.name} FROM u
-      ON CONFLICT (user_id, slug) DO NOTHING
+      SELECT id, ${DEFAULT_TRIP.slug}, ${DEFAULT_TRIP.name} FROM u WHERE is_new
     )
     SELECT id FROM u`;
 

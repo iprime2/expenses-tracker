@@ -13,13 +13,3 @@ export function formatNPR(amount: number): string {
 export function todayInNepal(now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(now);
 }
-
-/** Formats a YYYY-MM-DD calendar date without shifting it across time zones. */
-export function formatDate(date: string): string {
-  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-}

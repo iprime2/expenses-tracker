@@ -1,42 +1,65 @@
 "use client";
 
+import { REGEXP_ONLY_DIGITS } from "input-otp";
+import { useState, useTransition } from "react";
 import { submitPin } from "@/app/actions";
-import { useSubmit } from "./use-submit";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 
-function PinInput({ name, label, autoFocus }: { name: string; label: string; autoFocus?: boolean }) {
+/** Submits on the fourth digit. A new PIN is asked for twice. */
+export function PinForm({ isNew }: { isNew: boolean }) {
+  const [value, setValue] = useState("");
+  const [firstEntry, setFirstEntry] = useState<string>();
+  const [error, setError] = useState<string>();
+  const [pending, startTransition] = useTransition();
+
+  function onComplete(pin: string) {
+    if (isNew && firstEntry === undefined) {
+      setFirstEntry(pin);
+      setValue("");
+      setError(undefined);
+      return;
+    }
+    const form = new FormData();
+    form.set("pin", firstEntry ?? pin);
+    form.set("confirm", pin);
+    startTransition(async () => {
+      const result = await submitPin(form);
+      if (!result?.error) return;
+      setError(result.error);
+      setFirstEntry(undefined);
+      setValue("");
+    });
+  }
+
+  const label = !isNew ? "PIN" : firstEntry === undefined ? "New PIN" : "Repeat the PIN";
   return (
-    <label className="block">
-      <span className="text-sm text-muted">{label}</span>
-      <input
-        name={name}
-        type="password"
+    <div className="mt-8">
+      <label htmlFor="pin" className="mb-2 block font-medium">
+        {label}
+      </label>
+      <InputOTP
+        id="pin"
+        value={value}
+        onChange={setValue}
+        onComplete={onComplete}
+        maxLength={4}
+        pattern={REGEXP_ONLY_DIGITS}
         inputMode="numeric"
         autoComplete="off"
-        pattern="\d{4}"
-        title="4 digits"
-        maxLength={4}
-        required
-        autoFocus={autoFocus}
-        className="field mt-1 text-center text-2xl tracking-[0.5em]"
-      />
-    </label>
-  );
-}
-
-export function PinForm({ isNew }: { isNew: boolean }) {
-  const { error, pending, onSubmit } = useSubmit(submitPin);
-  return (
-    <form onSubmit={onSubmit} className="mt-6 space-y-4">
-      <PinInput name="pin" label="PIN" autoFocus />
-      {isNew && <PinInput name="confirm" label="Repeat PIN" />}
-      {error && (
-        <p role="alert" className="text-danger">
-          {error}
-        </p>
-      )}
-      <button className="btn w-full" disabled={pending}>
-        {pending ? "Checking…" : isNew ? "Set PIN" : "Unlock"}
-      </button>
-    </form>
+        readOnly={pending}
+        aria-invalid={error ? true : undefined}
+        aria-describedby="pin-status"
+        autoFocus
+      >
+        <InputOTPGroup className="gap-3">
+          {[0, 1, 2, 3].map((i) => (
+            <InputOTPSlot key={i} index={i} masked className="size-14 rounded-md border text-2xl first:rounded-md last:rounded-md" />
+          ))}
+        </InputOTPGroup>
+      </InputOTP>
+      <p id="pin-status" role="status" className={`mt-3 min-h-6 ${error ? "text-destructive" : "text-muted-foreground"}`}>
+        {pending ? "Checking…" : error}
+      </p>
+    </div>
   );
 }

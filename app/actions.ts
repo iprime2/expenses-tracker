@@ -6,7 +6,8 @@ import type { z } from "zod";
 import { db } from "@/lib/db";
 import { setInitialPin, verifyPin } from "@/lib/pin";
 import { endSession, getUser, lock, requireUnlockedUser, unlock } from "@/lib/session";
-import { bankSchema, expenseSchema, idSchema, pinSchema } from "@/lib/validation";
+import { slugify } from "@/lib/slug";
+import { bankSchema, expenseSchema, idSchema, pinSchema, tripSchema } from "@/lib/validation";
 
 export type ActionResult = { error?: string };
 
@@ -14,7 +15,8 @@ const firstError = (error: z.ZodError): ActionResult => ({
   error: error.issues[0]?.message ?? "Invalid input",
 });
 
-const refresh = () => revalidatePath("/trips/[slug]", "page");
+// Any change can move a balance or a total on every page.
+const refresh = () => revalidatePath("/", "layout");
 
 export async function submitPin(form: FormData): Promise<ActionResult> {
   const user = await getUser();
@@ -63,6 +65,21 @@ export async function addBank(form: FormData): Promise<ActionResult> {
   return {};
 }
 
+export async function updateBank(bankId: number, form: FormData): Promise<ActionResult> {
+  const user = await requireUnlockedUser();
+  const id = idSchema.safeParse(bankId);
+  const parsed = bankSchema.safeParse(Object.fromEntries(form));
+  if (!id.success) return { error: "Invalid bank" };
+  if (!parsed.success) return firstError(parsed.error);
+
+  const { name, initialBalance } = parsed.data;
+  const rows = await db()`
+    UPDATE banks SET name = ${name}, initial_balance = ${initialBalance}
+    WHERE id = ${id.data} AND user_id = ${user.id} RETURNING id`;
+  refresh();
+  return rows.length ? {} : { error: "That bank no longer exists." };
+}
+
 /**
  * Deleting a bank deletes its expenses too. `confirmedCount` is how many the user was warned
  * about; if more were added since (say, on another device), nothing is deleted.
@@ -77,8 +94,10 @@ export async function removeBank(bankId: number, confirmedCount: number): Promis
       AND (SELECT COUNT(*) FROM expenses WHERE bank_id = ${id.data}) <= ${confirmedCount}::int
     RETURNING id`;
   refresh();
-  return rows.length ? {} : { error: "This bank has changed. Check it and try again." };
+  return rows.length ? {} : { error: "This bank has new expenses. Check it and try again." };
 }
+
+const MISSING_REFERENCE = "That bank or trip no longer exists. Choose another.";
 
 export async function addExpense(form: FormData): Promise<ActionResult> {
   const user = await requireUnlockedUser();
@@ -86,15 +105,37 @@ export async function addExpense(form: FormData): Promise<ActionResult> {
   if (!parsed.success) return firstError(parsed.error);
 
   const { tripId, name, amount, bankId, type, date } = parsed.data;
-  // Selecting from banks and trips makes sure both belong to this user.
+  // The conditions make sure the bank and trip both belong to this user.
   const rows = await db()`
     INSERT INTO expenses (user_id, bank_id, trip_id, name, amount, type, date)
-    SELECT ${user.id}, b.id, t.id, ${name}, ${amount}::numeric, ${type}, ${date}::date
-    FROM banks b, trips t
-    WHERE b.id = ${bankId} AND b.user_id = ${user.id} AND t.id = ${tripId} AND t.user_id = ${user.id}
+    SELECT ${user.id}, b.id, ${tripId}::int, ${name}, ${amount}::numeric, ${type}, ${date}::date
+    FROM banks b
+    WHERE b.id = ${bankId} AND b.user_id = ${user.id}
+      AND (${tripId}::int IS NULL
+        OR EXISTS (SELECT 1 FROM trips WHERE id = ${tripId}::int AND user_id = ${user.id}))
     RETURNING id`;
   refresh();
-  return rows.length ? {} : { error: "That bank no longer exists. Choose another." };
+  return rows.length ? {} : { error: MISSING_REFERENCE };
+}
+
+export async function updateExpense(expenseId: number, form: FormData): Promise<ActionResult> {
+  const user = await requireUnlockedUser();
+  const id = idSchema.safeParse(expenseId);
+  const parsed = expenseSchema.safeParse(Object.fromEntries(form));
+  if (!id.success) return { error: "Invalid expense" };
+  if (!parsed.success) return firstError(parsed.error);
+
+  const { tripId, name, amount, bankId, type, date } = parsed.data;
+  const rows = await db()`
+    UPDATE expenses SET bank_id = ${bankId}, trip_id = ${tripId}::int, name = ${name},
+      amount = ${amount}::numeric, type = ${type}, date = ${date}::date
+    WHERE id = ${id.data} AND user_id = ${user.id}
+      AND EXISTS (SELECT 1 FROM banks WHERE id = ${bankId} AND user_id = ${user.id})
+      AND (${tripId}::int IS NULL
+        OR EXISTS (SELECT 1 FROM trips WHERE id = ${tripId}::int AND user_id = ${user.id}))
+    RETURNING id`;
+  refresh();
+  return rows.length ? {} : { error: "This expense, its bank or its trip no longer exists." };
 }
 
 export async function removeExpense(expenseId: number): Promise<ActionResult> {
@@ -104,4 +145,48 @@ export async function removeExpense(expenseId: number): Promise<ActionResult> {
   await db()`DELETE FROM expenses WHERE id = ${id.data} AND user_id = ${user.id}`;
   refresh();
   return {};
+}
+
+export async function addTrip(form: FormData): Promise<ActionResult> {
+  const user = await requireUnlockedUser();
+  const parsed = tripSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return firstError(parsed.error);
+
+  const base = slugify(parsed.data.name);
+  for (let n = 1; n <= 50; n++) {
+    const slug = n === 1 ? base : `${base}-${n}`;
+    const rows = await db()`
+      INSERT INTO trips (user_id, slug, name) VALUES (${user.id}, ${slug}, ${parsed.data.name})
+      ON CONFLICT (user_id, slug) DO NOTHING RETURNING id`;
+    if (rows.length) {
+      refresh();
+      redirect(`/trips/${slug}`);
+    }
+  }
+  return { error: "You have many trips with this name. Choose another." };
+}
+
+/** Changes the name only. The link stays the same, so bookmarks keep working. */
+export async function updateTrip(tripId: number, form: FormData): Promise<ActionResult> {
+  const user = await requireUnlockedUser();
+  const id = idSchema.safeParse(tripId);
+  const parsed = tripSchema.safeParse(Object.fromEntries(form));
+  if (!id.success) return { error: "Invalid trip" };
+  if (!parsed.success) return firstError(parsed.error);
+
+  const rows = await db()`
+    UPDATE trips SET name = ${parsed.data.name}
+    WHERE id = ${id.data} AND user_id = ${user.id} RETURNING id`;
+  refresh();
+  return rows.length ? {} : { error: "That trip no longer exists." };
+}
+
+/** Removes the trip but keeps its expenses, which become everyday ones. */
+export async function removeTrip(tripId: number): Promise<ActionResult> {
+  const user = await requireUnlockedUser();
+  const id = idSchema.safeParse(tripId);
+  if (!id.success) return { error: "Invalid trip" };
+  await db()`DELETE FROM trips WHERE id = ${id.data} AND user_id = ${user.id}`;
+  refresh();
+  redirect("/trips");
 }
