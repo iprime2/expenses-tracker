@@ -1,0 +1,72 @@
+import { z } from "zod";
+import { EXPENSE_TYPES, type ExpenseType } from "./constants";
+import { isMonth } from "./dates";
+
+const MAX_AMOUNT = 9_999_999_999.99; // NUMERIC(12,2)
+const MAX_ID = 2_147_483_647; // SERIAL
+
+// Amounts stay strings so Postgres stores the exact decimal.
+const amount = (label: string) =>
+  z
+    .string()
+    .trim()
+    .regex(/^\d+(\.\d{1,2})?$/, `${label} must be a number with up to 2 decimals`)
+    .refine((v) => Number(v) <= MAX_AMOUNT, `${label} is too large`);
+
+export const idSchema = z.coerce.number().int().positive().max(MAX_ID);
+
+export const pinSchema = z.string().regex(/^\d{4}$/, "PIN must be exactly 4 digits");
+
+export const bankSchema = z.object({
+  name: z.string().trim().min(1, "Enter a bank name").max(60, "Bank name is too long"),
+  initialBalance: amount("Balance"),
+});
+
+export const tripSchema = z.object({
+  name: z.string().trim().min(1, "Enter a trip name").max(60, "Trip name is too long"),
+});
+
+export const expenseSchema = z.object({
+  amount: amount("Amount").refine((v) => Number(v) > 0, "Amount must be more than 0"),
+  name: z.string().trim().min(1, "Enter what you spent on").max(120, "Name is too long"),
+  type: z.enum(EXPENSE_TYPES, "Choose a type"),
+  bankId: z.coerce.number("Choose a bank").int().positive("Choose a bank").max(MAX_ID),
+  date: z.iso.date("Enter a valid date").refine((v) => /^20\d{2}/.test(v), "Check the year"),
+  // The form sends "" for an expense that isn't part of a trip.
+  tripId: z.literal("").transform(() => null).or(idSchema),
+});
+
+export type Filters = {
+  bankId: number | null;
+  type: ExpenseType | null;
+  tripId: number | null;
+  month: string | null;
+  query: string | null;
+};
+
+type Params = Record<string, string | string[] | undefined>;
+const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+
+/** Reads list filters from the URL, ignoring anything invalid. */
+export function parseFilters(params: Params): Filters {
+  return {
+    bankId: idSchema.safeParse(first(params.bank)).data ?? null,
+    type: z.enum(EXPENSE_TYPES).safeParse(first(params.type)).data ?? null,
+    tripId: idSchema.safeParse(first(params.trip)).data ?? null,
+    month: parseMonth(params.month),
+    query: first(params.q)?.trim().slice(0, 120) || null,
+  };
+}
+
+export function parseMonth(value: Params[string]): string | null {
+  const month = first(value);
+  return month && isMonth(month) ? month : null;
+}
+
+export const PAGE_SIZE = 50;
+
+/** How many rows to show: a multiple of the page size, grown by "Show more". */
+export function parseLimit(value: Params[string]): number {
+  const n = Number(first(value));
+  return Number.isInteger(n) && n > PAGE_SIZE ? Math.min(n, 5000) : PAGE_SIZE;
+}

@@ -1,0 +1,117 @@
+import { describe, expect, it } from "vitest";
+import { dateLabel, dayOfMonthIn, monthRange, shiftMonth, spendingBars } from "@/lib/dates";
+import { formatNPR, todayInNepal } from "@/lib/format";
+import { slugify } from "@/lib/slug";
+import { bankSchema, expenseSchema, parseFilters, parseLimit, pinSchema } from "@/lib/validation";
+
+describe("format", () => {
+  it("formats rupees with lakh grouping", () => {
+    expect(formatNPR(150000)).toBe("Rs 1,50,000");
+    expect(formatNPR(99.5)).toBe("Rs 99.50");
+    expect(formatNPR(-1200)).toBe("-Rs 1,200");
+  });
+
+  it("uses Nepal's date, not UTC", () => {
+    expect(todayInNepal(new Date("2026-12-29T18:14:00Z"))).toBe("2026-12-29");
+    expect(todayInNepal(new Date("2026-12-29T18:15:00Z"))).toBe("2026-12-30");
+  });
+});
+
+describe("dates", () => {
+  it("does not shift calendar dates", () => {
+    expect(dateLabel("2026-12-29")).toBe("29 Dec 2026");
+  });
+
+  it("moves between months across years", () => {
+    expect(shiftMonth("2026-12", 1)).toBe("2027-01");
+    expect(shiftMonth("2026-01", -1)).toBe("2025-12");
+    expect(monthRange("2028-02")).toEqual({ from: "2028-02-01", to: "2028-03-01" });
+  });
+
+  it("clamps to the end of a shorter month", () => {
+    expect(dayOfMonthIn("2026-02", 31)).toBe("2026-02-28");
+    expect(dayOfMonthIn("2026-02", 5)).toBe("2026-02-05");
+  });
+
+  it("makes one bar per day and fills the gaps", () => {
+    const bars = spendingBars([{ date: "2026-12-02", total: 50 }], "2026-12-01", "2026-12-04");
+    expect(bars.map((b) => b.total)).toEqual([0, 50, 0]);
+    expect(bars[1]).toMatchObject({ key: "2026-12-02", tick: "2" });
+  });
+
+  it("switches to months for long ranges without losing any spending", () => {
+    const totals = [
+      { date: "2026-11-30", total: 1 },
+      { date: "2026-12-01", total: 2 },
+      { date: "2027-02-10", total: 4 },
+    ];
+    const bars = spendingBars(totals, "2026-11-30", "2027-02-11");
+    expect(bars.map((b) => [b.key, b.total])).toEqual([
+      ["2026-11", 1],
+      ["2026-12", 2],
+      ["2027-01", 0],
+      ["2027-02", 4],
+    ]);
+  });
+});
+
+describe("slugify", () => {
+  it.each([
+    ["Pokhara, with family!", "pokhara-with-family"],
+    ["Café  Crawl", "cafe-crawl"],
+    ["काठमाडौं", "trip"],
+  ])("%s -> %s", (name, slug) => expect(slugify(name)).toBe(slug));
+});
+
+describe("validation", () => {
+  const expense = { tripId: "1", name: " Momo ", amount: "250.50", bankId: "2", type: "Food", date: "2026-12-29" };
+
+  it("accepts a valid expense and keeps the exact amount", () => {
+    expect(expenseSchema.parse(expense)).toEqual({ ...expense, tripId: 1, bankId: 2, name: "Momo" });
+  });
+
+  it.each([
+    ["amount", "0"],
+    ["amount", "-5"],
+    ["amount", "1.234"],
+    ["amount", "1e5"],
+    ["amount", "10000000000"],
+    ["type", "Rent"],
+    ["date", "2026-02-30"],
+    ["date", "0206-12-29"],
+    ["name", "  "],
+    ["bankId", ""],
+  ])("rejects an expense with %s = %j", (field, value) => {
+    expect(expenseSchema.safeParse({ ...expense, [field]: value }).success).toBe(false);
+  });
+
+  it("allows a bank with zero balance", () => {
+    expect(bankSchema.safeParse({ name: "eSewa", initialBalance: "0" }).success).toBe(true);
+  });
+
+  it("treats an empty trip as no trip", () => {
+    expect(expenseSchema.parse({ ...expense, tripId: "" }).tripId).toBeNull();
+    expect(expenseSchema.safeParse({ ...expense, tripId: "x" }).success).toBe(false);
+  });
+
+  it("requires exactly four digits for a PIN", () => {
+    expect(pinSchema.safeParse("0123").success).toBe(true);
+    for (const bad of ["123", "12345", "12a4", ""]) expect(pinSchema.safeParse(bad).success).toBe(false);
+  });
+
+  it("ignores invalid filters", () => {
+    expect(parseFilters({ bank: "3", type: "EMI/Loan", month: "2026-12", q: " momo " })).toEqual({
+      bankId: 3,
+      type: "EMI/Loan",
+      tripId: null,
+      month: "2026-12",
+      query: "momo",
+    });
+    const none = { bankId: null, type: null, tripId: null, month: null, query: null };
+    expect(parseFilters({ bank: "x", type: ["Nope"], trip: "-1", month: "2026-13", q: "  " })).toEqual(none);
+  });
+
+  it("bounds the number of rows", () => {
+    expect([undefined, "abc", "10", "100", "999999"].map(parseLimit)).toEqual([50, 50, 50, 100, 5000]);
+  });
+});
