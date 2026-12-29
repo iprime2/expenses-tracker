@@ -1,41 +1,84 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
-@theme {
-  --color-bg: #0e1117;
-  --color-surface: #161b22;
-  --color-line: #30363d;
-  --color-ink: #e6edf3;
-  --color-muted: #9198a1;
-  --color-accent: #58a6ff;
-  --color-danger: #ff7b72;
-}
+@custom-variant dark (&:is(.dark *));
 
+/* Dark is the only theme. */
 :root {
   color-scheme: dark;
+  --radius: 0.5rem;
+  --background: #0e1117;
+  --foreground: #e6edf3;
+  --card: #161b22;
+  --card-foreground: #e6edf3;
+  --popover: #1c222b;
+  --popover-foreground: #e6edf3;
+  --primary: #58a6ff;
+  --primary-foreground: #0e1117;
+  --secondary: #21262d;
+  --secondary-foreground: #e6edf3;
+  --muted: #21262d;
+  --muted-foreground: #9198a1;
+  --accent: #262c36;
+  --accent-foreground: #e6edf3;
+  --destructive: #ff7b72;
+  --border: #2b313a;
+  --input: #3d444d;
+  --ring: #58a6ff;
+}
+
+@theme inline {
+  --font-sans: var(--font-anek), ui-sans-serif, system-ui, sans-serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
 }
 
 @layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
   button:not(:disabled) {
     cursor: pointer;
   }
-  :focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
-  }
 }
 
-@layer components {
-  .card {
-    @apply rounded-xl border border-line bg-surface p-4;
-  }
-  /* 16px text stops iOS Safari zooming in on focus */
-  .field {
-    @apply w-full min-w-0 rounded-lg border border-line bg-bg px-3 py-2 text-base text-ink placeholder:text-muted;
-  }
-  .btn {
-    @apply rounded-lg bg-accent px-4 py-2 font-medium text-bg hover:brightness-110 disabled:opacity-60;
-  }
-  .btn-quiet {
-    @apply rounded-lg px-3 py-2 text-sm text-muted hover:bg-line/50 hover:text-ink disabled:opacity-60;
+/* The one loud element on each page. Condensed so large sums still fit a phone. */
+@utility figure {
+  font-size: clamp(2.75rem, 12vw, 4rem);
+  font-stretch: 82%;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }
