@@ -52,3 +52,11 @@ Clear it in the Neon SQL editor. You'll be asked for a new one at the next visit
 UPDATE users SET pin_hash = NULL, pin_failed_attempts = 0, pin_locked_until = NULL
 WHERE github_login = 'your-username';
 ```
+
+## Agent toolkit
+
+`.claude/` holds the Claude Code toolkit from [vibe-setup](https://github.com/iprime2/vibe-setup), installed at
+project scope with the `pm-lite` and `memory` packs. Its review steps were removed on purpose: `/review`, the
+`code-review-and-quality` and `doubt-driven-development` skills, the `code-reviewer` agent, the reviewer fan-out in
+`/ship`, and the optional review in `pm-lite`. Re-running `bootstrap.sh` puts them back, so remove them again after
+a refresh.
