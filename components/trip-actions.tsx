@@ -12,6 +12,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useSubmit } from "@/hooks/use-submit";
 import type { Trip } from "@/lib/data";
+import { formatNPR } from "@/lib/format";
 
 function TripForm({ trip, onDone }: { trip?: Pick<Trip, "id" | "name">; onDone?: () => void }) {
   // Adding a trip goes straight to its page, so only a rename reaches the callback.
@@ -74,11 +75,11 @@ export function TripMenu({ trip }: { trip: Trip }) {
         description={
           n === 0
             ? "It has no expenses, so nothing else changes."
-            : `Its ${n === 1 ? "expense stays" : `${n} expenses stay`} in your records, but no longer as a trip.`
+            : `This also deletes its ${n === 1 ? "1 expense" : `${n} expenses`}, and ${formatNPR(trip.total)} goes back to your banks. You can't undo this.`
         }
         confirmLabel="Remove trip"
         doneMessage={`Removed ${trip.name}`}
-        action={() => removeTrip(trip.id)}
+        action={() => removeTrip(trip.id, n)}
       />
     </>
   );

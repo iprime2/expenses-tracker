@@ -6,7 +6,7 @@ import { Passbook } from "@/components/passbook";
 import { ShowMore } from "@/components/show-more";
 import { StartHere } from "@/components/start-here";
 import { Button } from "@/components/ui/button";
-import { getBanks, getExpenseDays, getMonths, getTrips } from "@/lib/data";
+import { getBanks, getMonths, getTrackerDays } from "@/lib/data";
 import { formatNPR } from "@/lib/format";
 import { requireUnlockedUser } from "@/lib/session";
 import { parseFilters, parseLimit } from "@/lib/validation";
@@ -17,11 +17,10 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
   const user = await requireUnlockedUser();
   const params = await searchParams;
   const filters = parseFilters(params);
-  const [banks, trips, months, result] = await Promise.all([
+  const [banks, months, result] = await Promise.all([
     getBanks(user.id),
-    getTrips(user.id),
     getMonths(user.id),
-    getExpenseDays(user.id, filters, parseLimit(params.limit)),
+    getTrackerDays(user.id, null, filters, parseLimit(params.limit)),
   ]);
   const filtered = Object.values(filters).some((value) => value !== null);
 
@@ -50,7 +49,7 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
           {result.count === 1 ? "expense" : "expenses"}
         </p>
       </div>
-      <ExpenseFilters filters={filters} banks={banks} trips={trips} months={months} search />
+      <ExpenseFilters filters={filters} banks={banks} months={months} search />
       <div className="mt-5">
         {result.count > 0 ? (
           <>

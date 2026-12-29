@@ -26,20 +26,25 @@ export const tripSchema = z.object({
   name: z.string().trim().min(1, "Enter a trip name").max(60, "Trip name is too long"),
 });
 
+const type = z.enum(EXPENSE_TYPES, "Choose a type");
+const date = z.iso.date("Enter a valid date").refine((v) => /^20\d{2}/.test(v), "Check the year");
+
+/** How a linked trip appears in the main tracker. */
+export const tripLinkSchema = z.object({ type, date });
+
 export const expenseSchema = z.object({
   amount: amount("Amount").refine((v) => Number(v) > 0, "Amount must be more than 0"),
   name: z.string().trim().min(1, "Enter what you spent on").max(120, "Name is too long"),
-  type: z.enum(EXPENSE_TYPES, "Choose a type"),
+  type,
   bankId: z.coerce.number("Choose a bank").int().positive("Choose a bank").max(MAX_ID),
-  date: z.iso.date("Enter a valid date").refine((v) => /^20\d{2}/.test(v), "Check the year"),
-  // The form sends "" for an expense that isn't part of a trip.
+  date,
+  // The form sends "" for the main tracker.
   tripId: z.literal("").transform(() => null).or(idSchema),
 });
 
 export type Filters = {
   bankId: number | null;
   type: ExpenseType | null;
-  tripId: number | null;
   month: string | null;
   query: string | null;
 };
@@ -52,7 +57,6 @@ export function parseFilters(params: Params): Filters {
   return {
     bankId: idSchema.safeParse(first(params.bank)).data ?? null,
     type: z.enum(EXPENSE_TYPES).safeParse(first(params.type)).data ?? null,
-    tripId: idSchema.safeParse(first(params.trip)).data ?? null,
     month: parseMonth(params.month),
     query: first(params.q)?.trim().slice(0, 120) || null,
   };

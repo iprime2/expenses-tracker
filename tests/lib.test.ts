@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 import { dateLabel, dayOfMonthIn, monthRange, shiftMonth, spendingBars } from "@/lib/dates";
 import { formatNPR, todayInNepal } from "@/lib/format";
 import { slugify } from "@/lib/slug";
-import { bankSchema, expenseSchema, parseFilters, parseLimit, pinSchema } from "@/lib/validation";
+import {
+  bankSchema,
+  expenseSchema,
+  parseFilters,
+  parseLimit,
+  pinSchema,
+  tripLinkSchema,
+} from "@/lib/validation";
 
 describe("format", () => {
   it("formats rupees with lakh grouping", () => {
@@ -89,7 +96,13 @@ describe("validation", () => {
     expect(bankSchema.safeParse({ name: "eSewa", initialBalance: "0" }).success).toBe(true);
   });
 
-  it("treats an empty trip as no trip", () => {
+  it("checks how a trip is linked", () => {
+    expect(tripLinkSchema.parse({ type: "Travel", date: "2026-12-29" })).toEqual({ type: "Travel", date: "2026-12-29" });
+    expect(tripLinkSchema.safeParse({ type: "Nope", date: "2026-12-29" }).success).toBe(false);
+    expect(tripLinkSchema.safeParse({ type: "Travel", date: "" }).success).toBe(false);
+  });
+
+  it("treats an empty trip as the main tracker", () => {
     expect(expenseSchema.parse({ ...expense, tripId: "" }).tripId).toBeNull();
     expect(expenseSchema.safeParse({ ...expense, tripId: "x" }).success).toBe(false);
   });
@@ -103,12 +116,11 @@ describe("validation", () => {
     expect(parseFilters({ bank: "3", type: "EMI/Loan", month: "2026-12", q: " momo " })).toEqual({
       bankId: 3,
       type: "EMI/Loan",
-      tripId: null,
       month: "2026-12",
       query: "momo",
     });
-    const none = { bankId: null, type: null, tripId: null, month: null, query: null };
-    expect(parseFilters({ bank: "x", type: ["Nope"], trip: "-1", month: "2026-13", q: "  " })).toEqual(none);
+    const none = { bankId: null, type: null, month: null, query: null };
+    expect(parseFilters({ bank: "x", type: ["Nope"], month: "2026-13", q: "  " })).toEqual(none);
   });
 
   it("bounds the number of rows", () => {

@@ -28,7 +28,7 @@ export default async function BanksPage() {
             <span className="text-muted-foreground">remaining</span>
           </p>
           <p className="mt-2 mb-6 text-muted-foreground">
-            {formatNPR(sum("spent"))} spent across {banks.length === 1 ? "1 bank" : `${banks.length} banks`}, all time.
+            {formatNPR(sum("spent"))} spent across {banks.length === 1 ? "1 bank" : `${banks.length} banks`}, all time, including trips.
           </p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {banks.map((bank) => (

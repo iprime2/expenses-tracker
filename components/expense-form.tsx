@@ -135,14 +135,14 @@ export function ExpenseForm({ banks, trips, expense, tripId, onDone }: Props) {
           />
         </Field>
         <Field className="col-span-2">
-          <FieldLabel htmlFor="tripId">Trip</FieldLabel>
+          <FieldLabel htmlFor="tripId">Tracker</FieldLabel>
           <NativeSelect
             id="tripId"
             name="tripId"
             defaultValue={(expense ? expense.tripId : tripId) ?? ""}
             className={control}
           >
-            <NativeSelectOption value="">Not part of a trip</NativeSelectOption>
+            <NativeSelectOption value="">Main tracker</NativeSelectOption>
             {trips.map((trip) => (
               <NativeSelectOption key={trip.id} value={trip.id}>
                 {trip.name}

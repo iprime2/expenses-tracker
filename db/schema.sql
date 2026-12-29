@@ -11,11 +11,15 @@ CREATE TABLE IF NOT EXISTS users (
   created_at TIMESTAMP DEFAULT NOW()
 );
 
+-- A trip is its own tracker. Linking it shows it in the main tracker as one line, on
+-- linked_date and under linked_type. Both are NULL while it isn't linked.
 CREATE TABLE IF NOT EXISTS trips (
   id SERIAL PRIMARY KEY,
   user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   slug TEXT NOT NULL,
   name TEXT NOT NULL,
+  linked_date DATE,
+  linked_type TEXT,
   created_at TIMESTAMP DEFAULT NOW(),
   UNIQUE (user_id, slug)
 );
@@ -34,8 +38,8 @@ CREATE TABLE IF NOT EXISTS expenses (
   id SERIAL PRIMARY KEY,
   user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   bank_id INT NOT NULL REFERENCES banks(id) ON DELETE CASCADE,
-  -- NULL means an everyday expense that belongs to no trip (for the overall tracker).
-  trip_id INT REFERENCES trips(id) ON DELETE SET NULL,
+  -- The tracker it belongs to. NULL means the main one.
+  trip_id INT REFERENCES trips(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   amount NUMERIC(12,2) NOT NULL CHECK (amount > 0),
   type TEXT NOT NULL,
@@ -46,3 +50,33 @@ CREATE TABLE IF NOT EXISTS expenses (
 CREATE INDEX IF NOT EXISTS expenses_user_date_idx ON expenses (user_id, date DESC, id DESC);
 
 CREATE INDEX IF NOT EXISTS expenses_bank_idx ON expenses (bank_id);
+
+CREATE INDEX IF NOT EXISTS expenses_trip_idx ON expenses (trip_id);
+
+-- Brings databases created before trips could be linked up to date.
+ALTER TABLE trips ADD COLUMN IF NOT EXISTS linked_date DATE;
+
+ALTER TABLE trips ADD COLUMN IF NOT EXISTS linked_type TEXT;
+
+ALTER TABLE trips DROP CONSTRAINT IF EXISTS trips_link_complete;
+
+ALTER TABLE trips ADD CONSTRAINT trips_link_complete
+  CHECK ((linked_date IS NULL) = (linked_type IS NULL));
+
+ALTER TABLE expenses DROP CONSTRAINT IF EXISTS expenses_trip_id_fkey;
+
+ALTER TABLE expenses ADD CONSTRAINT expenses_trip_id_fkey
+  FOREIGN KEY (trip_id) REFERENCES trips(id) ON DELETE CASCADE;
+
+-- What each tracker lists. tracker_id is a trip, or NULL for the main tracker. A linked trip is
+-- one main line whose amount is always the trip's current total, so nothing is stored twice.
+CREATE OR REPLACE VIEW tracker_items AS
+  SELECT user_id, trip_id AS tracker_id, id, name, amount, type, date, bank_id,
+    NULL::int AS linked_trip_id
+  FROM expenses
+  UNION ALL
+  SELECT t.user_id, NULL, t.id, t.name,
+    COALESCE((SELECT SUM(e.amount) FROM expenses e WHERE e.trip_id = t.id), 0),
+    t.linked_type, t.linked_date, NULL, t.id
+  FROM trips t
+  WHERE t.linked_date IS NOT NULL;

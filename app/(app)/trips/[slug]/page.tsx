@@ -7,8 +7,9 @@ import { ShowMore } from "@/components/show-more";
 import { SpendingStrip } from "@/components/spending-strip";
 import { StartHere } from "@/components/start-here";
 import { TripMenu } from "@/components/trip-actions";
+import { TripLink } from "@/components/trip-link";
 import { TypeBreakdown } from "@/components/type-breakdown";
-import { getBanks, getDayTotals, getExpenseDays, getTrips, getTypeTotals } from "@/lib/data";
+import { getBanks, getDayTotals, getTrackerDays, getTrips, getTypeTotals } from "@/lib/data";
 import { addDays, rangeLabel, spendingBars } from "@/lib/dates";
 import { formatNPR } from "@/lib/format";
 import { requireUnlockedUser } from "@/lib/session";
@@ -24,12 +25,12 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
 
   const query = await searchParams;
   const { bankId, type } = parseFilters(query);
-  const filters = { bankId, type, tripId: trip.id, month: null, query: null };
+  const filters = { bankId, type, month: null, query: null };
   const [banks, types, dayTotals, result] = await Promise.all([
     getBanks(user.id),
     getTypeTotals(user.id, { tripId: trip.id }),
     getDayTotals(user.id, { tripId: trip.id }),
-    getExpenseDays(user.id, filters, parseLimit(query.limit)),
+    getTrackerDays(user.id, trip.id, filters, parseLimit(query.limit)),
   ]);
   const path = `/trips/${trip.slug}`;
   const { firstDate, lastDate } = trip;
@@ -64,6 +65,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
             </div>
           </>
         )}
+        <TripLink trip={trip} />
       </section>
 
       {banks.length === 0 ? (
@@ -92,7 +94,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
             )}
             <div className="mt-4">
               {result.count > 0 ? (
-                <Passbook days={result.days} showTrip={false} />
+                <Passbook days={result.days} />
               ) : (
                 <p className="rounded-lg border p-6 text-muted-foreground">No expenses match these filters.</p>
               )}

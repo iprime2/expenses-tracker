@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import { setInitialPin, verifyPin } from "@/lib/pin";
 import { endSession, getUser, lock, requireUnlockedUser, unlock } from "@/lib/session";
 import { slugify } from "@/lib/slug";
-import { bankSchema, expenseSchema, idSchema, pinSchema, tripSchema } from "@/lib/validation";
+import { bankSchema, expenseSchema, idSchema, pinSchema, tripLinkSchema, tripSchema } from "@/lib/validation";
 
 export type ActionResult = { error?: string };
 
@@ -181,12 +181,44 @@ export async function updateTrip(tripId: number, form: FormData): Promise<Action
   return rows.length ? {} : { error: "That trip no longer exists." };
 }
 
-/** Removes the trip but keeps its expenses, which become everyday ones. */
-export async function removeTrip(tripId: number): Promise<ActionResult> {
+/** Shows the trip in the main tracker as one line, or changes that line's type and date. */
+export async function linkTrip(tripId: number, form: FormData): Promise<ActionResult> {
+  const user = await requireUnlockedUser();
+  const id = idSchema.safeParse(tripId);
+  const parsed = tripLinkSchema.safeParse(Object.fromEntries(form));
+  if (!id.success) return { error: "Invalid trip" };
+  if (!parsed.success) return firstError(parsed.error);
+
+  const rows = await db()`
+    UPDATE trips SET linked_type = ${parsed.data.type}, linked_date = ${parsed.data.date}::date
+    WHERE id = ${id.data} AND user_id = ${user.id} RETURNING id`;
+  refresh();
+  return rows.length ? {} : { error: "That trip no longer exists." };
+}
+
+/** Takes the trip out of the main tracker. The trip and its expenses don't change. */
+export async function unlinkTrip(tripId: number): Promise<ActionResult> {
   const user = await requireUnlockedUser();
   const id = idSchema.safeParse(tripId);
   if (!id.success) return { error: "Invalid trip" };
-  await db()`DELETE FROM trips WHERE id = ${id.data} AND user_id = ${user.id}`;
+  await db()`
+    UPDATE trips SET linked_type = NULL, linked_date = NULL
+    WHERE id = ${id.data} AND user_id = ${user.id}`;
   refresh();
+  return {};
+}
+
+/** Deletes the trip and its expenses. `confirmedCount` works as in removeBank. */
+export async function removeTrip(tripId: number, confirmedCount: number): Promise<ActionResult> {
+  const user = await requireUnlockedUser();
+  const id = idSchema.safeParse(tripId);
+  if (!id.success || !Number.isInteger(confirmedCount)) return { error: "Invalid trip" };
+
+  const rows = await db()`
+    DELETE FROM trips WHERE id = ${id.data} AND user_id = ${user.id}
+      AND (SELECT COUNT(*) FROM expenses WHERE trip_id = ${id.data}) <= ${confirmedCount}::int
+    RETURNING id`;
+  refresh();
+  if (!rows.length) return { error: "This trip has new expenses. Check it and try again." };
   redirect("/trips");
 }

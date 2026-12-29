@@ -7,7 +7,7 @@ import { SpendingStrip } from "@/components/spending-strip";
 import { StartHere } from "@/components/start-here";
 import { TypeBreakdown } from "@/components/type-breakdown";
 import { Button } from "@/components/ui/button";
-import { getBanks, getDayTotals, getExpenseDays, getTotal, getTypeTotals } from "@/lib/data";
+import { getBanks, getDayTotals, getTotal, getTrackerDays, getTypeTotals } from "@/lib/data";
 import { addDays, dayOfMonthIn, monthLabel, monthName, monthRange, shiftMonth, spendingBars } from "@/lib/dates";
 import { formatNPR, todayInNepal } from "@/lib/format";
 import { requireUnlockedUser } from "@/lib/session";
@@ -31,10 +31,10 @@ export default async function OverviewPage({ searchParams }: PageProps<"/">) {
 
   const [banks, types, dayTotals, previousTotal, recent] = await Promise.all([
     getBanks(user.id),
-    getTypeTotals(user.id, range),
-    getDayTotals(user.id, range),
+    getTypeTotals(user.id, { tripId: null, ...range }),
+    getDayTotals(user.id, { tripId: null, ...range }),
     getTotal(user.id, previousRange.from, previousEnd),
-    getExpenseDays(user.id, { month }, RECENT),
+    getTrackerDays(user.id, null, { month }, RECENT),
   ]);
   if (banks.length === 0) {
     return (
