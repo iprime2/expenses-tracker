@@ -1,10 +1,11 @@
 import { ExpenseRow } from "@/components/expense-row";
-import type { ExpenseDay } from "@/lib/data";
+import { LinkedTripRow } from "@/components/linked-trip-row";
+import type { TrackerDay } from "@/lib/data";
 import { dayLabel } from "@/lib/dates";
 import { formatNPR, todayInNepal } from "@/lib/format";
 
 /** Expenses by day, with the date in the margin like a bank passbook. */
-export function Passbook({ days, showTrip = true }: { days: ExpenseDay[]; showTrip?: boolean }) {
+export function Passbook({ days }: { days: TrackerDay[] }) {
   const year = todayInNepal().slice(0, 4);
   return (
     <ol className="border-t">
@@ -17,8 +18,11 @@ export function Passbook({ days, showTrip = true }: { days: ExpenseDay[]; showTr
             <p className="text-muted-foreground tabular-nums">{formatNPR(day.total)}</p>
           </div>
           <ul>
+            {day.trips.map((trip) => (
+              <LinkedTripRow key={`trip-${trip.tripId}`} trip={trip} />
+            ))}
             {day.expenses.map((expense) => (
-              <ExpenseRow key={expense.id} expense={expense} showTrip={showTrip} />
+              <ExpenseRow key={expense.id} expense={expense} />
             ))}
           </ul>
         </li>

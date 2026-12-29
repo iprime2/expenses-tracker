@@ -22,6 +22,8 @@ export type Trip = {
   expenseCount: number;
   firstDate: string | null;
   lastDate: string | null;
+  /** How the trip appears in the main tracker, or null if it isn't linked. */
+  link: { type: string; date: string } | null;
 };
 
 export type Expense = {
@@ -32,13 +34,23 @@ export type Expense = {
   date: string;
   bankId: number;
   bankName: string;
+  /** The trip it is tracked in, or null for the main tracker. */
   tripId: number | null;
-  tripName: string | null;
 };
 
-export type ExpenseDay = { date: string; total: number; expenses: Expense[] };
+/** A linked trip, as it appears in the main tracker. */
+export type LinkedTrip = {
+  tripId: number;
+  slug: string;
+  name: string;
+  amount: number;
+  type: string;
+  expenseCount: number;
+};
 
-/** Balances count every expense paid from the bank, in or out of a trip. */
+export type TrackerDay = { date: string; total: number; trips: LinkedTrip[]; expenses: Expense[] };
+
+/** Balances count every expense paid from the bank, in any tracker, linked or not. */
 export const getBanks = cache(async (userId: number): Promise<Bank[]> => {
   const rows = await db()`
     SELECT b.id, b.name, b.initial_balance,
@@ -66,7 +78,8 @@ export const getTrips = cache(async (userId: number): Promise<Trip[]> => {
       COALESCE(SUM(e.amount), 0) AS total,
       COUNT(e.id)::int AS expense_count,
       MIN(e.date)::text AS first_date,
-      MAX(e.date)::text AS last_date
+      MAX(e.date)::text AS last_date,
+      t.linked_type, t.linked_date::text AS linked_date
     FROM trips t LEFT JOIN expenses e ON e.trip_id = t.id
     WHERE t.user_id = ${userId}
     GROUP BY t.id
@@ -79,95 +92,102 @@ export const getTrips = cache(async (userId: number): Promise<Trip[]> => {
     expenseCount: r.expense_count,
     firstDate: r.first_date,
     lastDate: r.last_date,
+    link: r.linked_date ? { type: r.linked_type, date: r.linked_date } : null,
   }));
 });
 
-/** What a summary covers: one trip, a date range (end exclusive), or both. */
-export type Scope = { tripId?: number; from?: string; to?: string };
+/** One tracker (a trip, or null for the main one), optionally within dates (end exclusive). */
+export type Scope = { tripId: number | null; from?: string; to?: string };
 
 export async function getTypeTotals(userId: number, { tripId, from, to }: Scope) {
   const rows = await db()`
-    SELECT type, SUM(amount) AS total FROM expenses
+    SELECT type, SUM(amount) AS total FROM tracker_items
     WHERE user_id = ${userId}
-      AND (${tripId ?? null}::int IS NULL OR trip_id = ${tripId ?? null}::int)
+      AND tracker_id IS NOT DISTINCT FROM ${tripId}::int
       AND (${from ?? null}::date IS NULL OR date >= ${from ?? null}::date)
       AND (${to ?? null}::date IS NULL OR date < ${to ?? null}::date)
-    GROUP BY type ORDER BY total DESC, type`;
+    GROUP BY type HAVING SUM(amount) > 0 ORDER BY total DESC, type`;
   return rows.map((r) => ({ type: r.type as string, total: Number(r.total) }));
 }
 
 export async function getDayTotals(userId: number, { tripId, from, to }: Scope) {
   const rows = await db()`
-    SELECT date::text AS date, SUM(amount) AS total FROM expenses
+    SELECT date::text AS date, SUM(amount) AS total FROM tracker_items
     WHERE user_id = ${userId}
-      AND (${tripId ?? null}::int IS NULL OR trip_id = ${tripId ?? null}::int)
+      AND tracker_id IS NOT DISTINCT FROM ${tripId}::int
       AND (${from ?? null}::date IS NULL OR date >= ${from ?? null}::date)
       AND (${to ?? null}::date IS NULL OR date < ${to ?? null}::date)
     GROUP BY date ORDER BY date`;
   return rows.map((r) => ({ date: r.date as string, total: Number(r.total) }));
 }
 
+/** Total of the main tracker between two dates (end exclusive). */
 export async function getTotal(userId: number, from: string, to: string): Promise<number> {
   const [row] = await db()`
-    SELECT COALESCE(SUM(amount), 0) AS total FROM expenses
-    WHERE user_id = ${userId} AND date >= ${from}::date AND date < ${to}::date`;
+    SELECT COALESCE(SUM(amount), 0) AS total FROM tracker_items
+    WHERE user_id = ${userId} AND tracker_id IS NULL AND date >= ${from}::date AND date < ${to}::date`;
   return Number(row!.total);
 }
 
-/** Months that have expenses, newest first. */
+/** Months with anything in the main tracker, newest first. */
 export async function getMonths(userId: number): Promise<string[]> {
   const rows = await db()`
-    SELECT DISTINCT to_char(date, 'YYYY-MM') AS month FROM expenses
-    WHERE user_id = ${userId} ORDER BY month DESC`;
+    SELECT DISTINCT to_char(date, 'YYYY-MM') AS month FROM tracker_items
+    WHERE user_id = ${userId} AND tracker_id IS NULL ORDER BY month DESC`;
   return rows.map((r) => r.month);
 }
 
 /**
- * Expenses grouped by day, newest first. Day totals and the overall count and total cover every
- * match, including rows past `limit`.
+ * One tracker's lines grouped by day, newest first. Day totals and the overall count and total
+ * cover every match, including rows past `limit`. A linked trip can be paid from several banks,
+ * so filtering by bank leaves it out.
  */
-export async function getExpenseDays(
+export async function getTrackerDays(
   userId: number,
+  tripId: number | null,
   filters: Partial<Filters>,
   limit: number,
-): Promise<{ days: ExpenseDay[]; shown: number; count: number; total: number }> {
-  const { bankId = null, type = null, tripId = null, month = null, query = null } = filters;
+): Promise<{ days: TrackerDay[]; shown: number; count: number; total: number }> {
+  const { bankId = null, type = null, month = null, query = null } = filters;
   const rows = await db()`
-    SELECT e.id, e.name, e.amount, e.type, e.date::text AS date,
-      e.bank_id, b.name AS bank_name, e.trip_id, t.name AS trip_name,
-      SUM(e.amount) OVER (PARTITION BY e.date) AS day_total,
+    SELECT i.id, i.name, i.amount, i.type, i.date::text AS date, i.tracker_id,
+      i.bank_id, b.name AS bank_name, i.linked_trip_id, t.slug,
+      (SELECT COUNT(*) FROM expenses e WHERE e.trip_id = i.linked_trip_id)::int AS expense_count,
+      SUM(i.amount) OVER (PARTITION BY i.date) AS day_total,
       COUNT(*) OVER ()::int AS match_count,
-      SUM(e.amount) OVER () AS match_total
-    FROM expenses e
-    JOIN banks b ON b.id = e.bank_id
-    LEFT JOIN trips t ON t.id = e.trip_id
-    WHERE e.user_id = ${userId}
-      AND (${bankId}::int IS NULL OR e.bank_id = ${bankId}::int)
-      AND (${type}::text IS NULL OR e.type = ${type}::text)
-      AND (${tripId}::int IS NULL OR e.trip_id = ${tripId}::int)
-      AND (${month}::text IS NULL OR to_char(e.date, 'YYYY-MM') = ${month}::text)
-      AND (${query}::text IS NULL OR strpos(lower(e.name), lower(${query}::text)) > 0)
-    ORDER BY e.date DESC, e.id DESC
+      SUM(i.amount) OVER () AS match_total
+    FROM tracker_items i
+    LEFT JOIN banks b ON b.id = i.bank_id
+    LEFT JOIN trips t ON t.id = i.linked_trip_id
+    WHERE i.user_id = ${userId}
+      AND i.tracker_id IS NOT DISTINCT FROM ${tripId}::int
+      AND (${bankId}::int IS NULL OR i.bank_id = ${bankId}::int)
+      AND (${type}::text IS NULL OR i.type = ${type}::text)
+      AND (${month}::text IS NULL OR to_char(i.date, 'YYYY-MM') = ${month}::text)
+      AND (${query}::text IS NULL OR strpos(lower(i.name), lower(${query}::text)) > 0)
+    ORDER BY i.date DESC, i.linked_trip_id DESC NULLS LAST, i.id DESC
     LIMIT ${limit}::int`;
 
-  const days: ExpenseDay[] = [];
+  const days: TrackerDay[] = [];
   for (const r of rows) {
     let day = days.at(-1);
     if (day?.date !== r.date) {
-      day = { date: r.date, total: Number(r.day_total), expenses: [] };
+      day = { date: r.date, total: Number(r.day_total), trips: [], expenses: [] };
       days.push(day);
     }
-    day!.expenses.push({
-      id: r.id,
-      name: r.name,
-      amount: Number(r.amount),
-      type: r.type,
-      date: r.date,
-      bankId: r.bank_id,
-      bankName: r.bank_name,
-      tripId: r.trip_id,
-      tripName: r.trip_name,
-    });
+    const line = { name: r.name, amount: Number(r.amount), type: r.type };
+    if (r.linked_trip_id) {
+      day!.trips.push({ ...line, tripId: r.linked_trip_id, slug: r.slug, expenseCount: r.expense_count });
+    } else {
+      day!.expenses.push({
+        ...line,
+        id: r.id,
+        date: r.date,
+        bankId: r.bank_id,
+        bankName: r.bank_name,
+        tripId: r.tracker_id,
+      });
+    }
   }
   return {
     days,

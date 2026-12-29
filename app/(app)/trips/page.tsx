@@ -20,7 +20,7 @@ export default async function TripsPage() {
       </div>
       {trips.length === 0 ? (
         <p className="rounded-lg border p-6 text-muted-foreground">
-          Add a trip to see what it costs on its own. Its expenses still count in your overview.
+          Each trip is its own tracker, separate from the main one. Link it to show its total there.
         </p>
       ) : (
         <ul className="divide-y border-y">
@@ -34,6 +34,7 @@ export default async function TripsPage() {
                   <span className="block truncate text-lg font-medium">{trip.name}</span>
                   <span className="block text-sm text-muted-foreground">
                     {trip.firstDate && trip.lastDate ? rangeLabel(trip.firstDate, trip.lastDate) : "No expenses yet"}
+                    {trip.link && ", linked to the main tracker"}
                   </span>
                 </span>
                 <span className="shrink-0 text-lg font-medium tabular-nums">{formatNPR(trip.total)}</span>

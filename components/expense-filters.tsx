@@ -14,13 +14,11 @@ type Option = { id: number; name: string };
 type Props = {
   filters: Filters;
   banks: Option[];
-  /** Leave out on a trip's own page. */
-  trips?: Option[];
   months?: string[];
   search?: boolean;
 };
 
-export function ExpenseFilters({ filters, banks, trips, months, search = false }: Props) {
+export function ExpenseFilters({ filters, banks, months, search = false }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const form = useRef<HTMLFormElement>(null);
@@ -30,7 +28,6 @@ export function ExpenseFilters({ filters, banks, trips, months, search = false }
     month: filters.month ?? "",
     bank: String(filters.bankId ?? ""),
     type: filters.type ?? "",
-    trip: String(filters.tripId ?? ""),
   });
 
   // Follows the URL when the search is cleared or changed elsewhere.
@@ -74,6 +71,8 @@ export function ExpenseFilters({ filters, banks, trips, months, search = false }
       }}
       className={cn(
         "grid grid-cols-2 gap-2 transition-opacity md:flex md:flex-wrap [&_[data-slot=native-select-wrapper]]:w-full md:[&_[data-slot=native-select-wrapper]]:w-40",
+        // Three filters on two columns: the last one fills its row.
+        months && "max-md:[&>[data-slot=native-select-wrapper]:last-child]:col-span-2",
         pending && "opacity-60",
       )}
     >
@@ -95,7 +94,6 @@ export function ExpenseFilters({ filters, banks, trips, months, search = false }
       {months && select("month", "Filter by month", "All months", months.map((m) => [m, monthLabel(m)]))}
       {select("bank", "Filter by bank", "All banks", banks.map((b) => [b.id, b.name]))}
       {select("type", "Filter by type", "All types", EXPENSE_TYPES.map((t) => [t, t]))}
-      {trips && select("trip", "Filter by trip", "All trips", trips.map((t) => [t.id, t.name]))}
     </form>
   );
 }

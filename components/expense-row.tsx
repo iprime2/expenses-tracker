@@ -9,7 +9,7 @@ import { TypeIcon } from "@/components/type-icon";
 import type { Expense } from "@/lib/data";
 import { formatNPR } from "@/lib/format";
 
-export function ExpenseRow({ expense, showTrip }: { expense: Expense; showTrip: boolean }) {
+export function ExpenseRow({ expense }: { expense: Expense }) {
   const { edit } = useExpenseDialog();
   const [confirming, setConfirming] = useState(false);
   return (
@@ -21,8 +21,7 @@ export function ExpenseRow({ expense, showTrip }: { expense: Expense; showTrip: 
         <p className="truncate font-medium">{expense.name}</p>
         <p className="relative flex gap-3 text-sm text-muted-foreground">
           <span className="shrink-0 max-sm:sr-only">{expense.type}</span>
-          <span className="max-w-1/2 shrink-0 truncate">{expense.bankName}</span>
-          {showTrip && expense.tripName && <span className="truncate text-primary">{expense.tripName}</span>}
+          <span className="truncate">{expense.bankName}</span>
         </p>
       </div>
       <p className="shrink-0 font-medium tabular-nums">{formatNPR(expense.amount)}</p>
