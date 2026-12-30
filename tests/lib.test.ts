@@ -97,7 +97,7 @@ describe("validation", () => {
     ["amount", "1.234"],
     ["amount", "1e5"],
     ["amount", "10000000000"],
-    ["type", "Rent"],
+    ["type", "Lottery"],
     ["date", "2026-02-30"],
     ["date", "0206-12-29"],
     ["name", "  "],
@@ -110,6 +110,13 @@ describe("validation", () => {
     expect(bankSchema.safeParse({ name: "eSewa", initialBalance: "0", currency: "NPR" }).success).toBe(true);
     expect(bankSchema.safeParse({ name: "eSewa", initialBalance: "0", currency: "USD" }).success).toBe(false);
     expect(bankSchema.safeParse({ name: "eSewa", initialBalance: "9999999999", currency: "INR" }).success).toBe(false);
+  });
+
+  it("still accepts every type that saved expenses use", () => {
+    const expense = { bankId: "1", name: "x", amount: "1", currency: "NPR", date: "2026-12-30" };
+    for (const type of ["Food", "Travel", "Shopping", "Bills", "Recharge", "Health", "EMI/Loan", "Misc", "Electronics"]) {
+      expect(expenseSchema.safeParse({ ...expense, type }).success).toBe(true);
+    }
   });
 
   it("checks money added to a bank", () => {
