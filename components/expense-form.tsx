@@ -4,7 +4,6 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { addExpense, updateExpense } from "@/app/actions";
 import { AmountField } from "@/components/amount-field";
-import { TypeIcon } from "@/components/type-icon";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -13,6 +12,7 @@ import { useSubmit } from "@/hooks/use-submit";
 import { EXPENSE_TYPES, type Currency } from "@/lib/constants";
 import type { Expense } from "@/lib/data";
 import { formatMoney, todayInNepal, toNPR } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 type Option = { id: number; name: string };
 type Props = {
@@ -56,7 +56,7 @@ export function ExpenseForm({ banks, expense, onDone }: Props) {
   );
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-4">
+    <form onSubmit={onSubmit} className="grid gap-5 [&_[data-slot=native-select-wrapper]]:w-full">
       <AmountField
         name="amount"
         label="Amount"
@@ -78,29 +78,28 @@ export function ExpenseForm({ banks, expense, onDone }: Props) {
         />
       </Field>
 
-      <fieldset>
-        <legend className="mb-2 text-sm font-medium">Type</legend>
-        <div className="grid grid-cols-4 gap-1.5">
+      <Field>
+        <FieldLabel htmlFor="type">Type</FieldLabel>
+        {/* Starts empty so a quick save can't file everything under the first type. */}
+        <NativeSelect
+          id="type"
+          name="type"
+          defaultValue={expense?.type ?? ""}
+          required
+          className={cn(control, "invalid:text-muted-foreground")}
+        >
+          <NativeSelectOption value="" disabled>
+            Choose a type
+          </NativeSelectOption>
           {EXPENSE_TYPES.map((type) => (
-            <label
-              key={type}
-              className="flex cursor-pointer flex-col items-center gap-0.5 rounded-md border border-border py-1.5 text-[13px] sm:text-sm text-muted-foreground transition-colors hover:text-foreground has-checked:border-primary has-checked:bg-primary/10 has-checked:text-foreground has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
-            >
-              <input
-                type="radio"
-                name="type"
-                value={type}
-                defaultChecked={type === (expense?.type ?? EXPENSE_TYPES[0])}
-                className="sr-only"
-              />
-              <TypeIcon type={type} className="size-5" />
+            <NativeSelectOption key={type} value={type}>
               {type}
-            </label>
+            </NativeSelectOption>
           ))}
-        </div>
-      </fieldset>
+        </NativeSelect>
+      </Field>
 
-      <div className="grid grid-cols-2 gap-4 [&_[data-slot=native-select-wrapper]]:w-full">
+      <div className="grid grid-cols-2 gap-4">
         <Field>
           <FieldLabel htmlFor="bankId">Bank</FieldLabel>
           <NativeSelect id="bankId" name="bankId" defaultValue={defaultBank} required className={control}>

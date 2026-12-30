@@ -1,5 +1,5 @@
-// In the order the form shows them, four to a row. Expenses store the name, so renaming or
-// removing one needs a migration. Keep names short enough for a quarter of a phone's width.
+// In the order the dropdowns show them. Expenses store the name, so renaming or removing one
+// needs a migration.
 export const EXPENSE_TYPES = [
   "Food",
   "Groceries",
