@@ -11,6 +11,20 @@ const anek = localFont({
   display: "swap",
 });
 
+// Only the Indian rupee sign, which the main file lacks. Downloaded when a page shows one.
+const anekRupee = localFont({
+  src: "../node_modules/@fontsource-variable/anek-latin/files/anek-latin-latin-ext-wdth-normal.woff2",
+  variable: "--font-anek-rupee",
+  weight: "100 800",
+  declarations: [
+    { prop: "font-stretch", value: "75% 125%" },
+    { prop: "unicode-range", value: "U+20B9" },
+  ],
+  display: "swap",
+  preload: false,
+  adjustFontFallback: false,
+});
+
 export const metadata: Metadata = {
   title: { default: "Expense Tracker", template: "%s | Expense Tracker" },
   description: "Personal expense tracker",
@@ -21,7 +35,7 @@ export const viewport: Viewport = { themeColor: "#0e1117", viewportFit: "cover" 
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`dark ${anek.variable}`}>
+    <html lang="en" className={`dark ${anek.variable} ${anekRupee.variable}`}>
       <body className="min-h-dvh font-sans antialiased">
         {children}
         <Toaster position="top-center" />

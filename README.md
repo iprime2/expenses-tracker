@@ -1,6 +1,7 @@
 # Expense Tracker
 
-A personal expense tracker for everyday spending and trips. Amounts are in NPR.
+A personal expense tracker for everyday spending and trips. Amounts can be typed and shown in NPR
+or INR.
 
 Next.js (App Router), Neon Postgres, Tailwind CSS and [shadcn/ui](https://ui.shadcn.com), deployed on Vercel.
 
@@ -11,12 +12,16 @@ Next.js (App Router), Neon Postgres, Tailwind CSS and [shadcn/ui](https://ui.sha
 - Five wrong PINs lock the account for 15 minutes.
 - **Overview** shows one month: total, spending by day and by type, and every bank's balance.
 - **Expenses** lists everything by day, with search and filters.
-- **Trips** are separate trackers for spending you want to follow in detail. Their expenses stay out
-  of the main tracker (Overview and Expenses). Link a trip and the main tracker shows it as one line
-  that always equals the trip's total and opens its details. New accounts start with a Kathmandu
-  trip, not linked. Removing a trip deletes its expenses, after a warning.
-- **Banks** hold an initial balance and are shared: every expense lowers it, whichever tracker it is in. Removing one also deletes its expenses, after a warning.
-  Income isn't tracked: when money comes in, raise the bank's initial balance.
+- **Trips** are separate trackers for spending you want to follow in detail. Each has its own banks,
+  balances and expenses, and nothing in it touches the main tracker (Overview, Expenses and Banks).
+  Link a trip and the main tracker shows it as one line that always equals the trip's total and
+  opens its details; main bank balances don't change. New accounts start with a Kathmandu trip, not
+  linked. Removing a trip deletes its banks and expenses, after a warning.
+- **Banks** hold an initial balance for one tracker, the main one or a trip. Removing one also
+  deletes its expenses, after a warning. Income isn't tracked: when money comes in, raise the bank's
+  initial balance.
+- **Currency:** the NPR/INR switch changes how every amount is shown. Amounts are stored in NPR and
+  converted at Nepal's fixed rate, 1 INR = 1.6 NPR (`lib/constants.ts`).
 
 ## Code layout
 

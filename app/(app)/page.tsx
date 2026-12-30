@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
+import { AddBankButton } from "@/components/add-bank-button";
 import { AddExpenseButton } from "@/components/add-expense-button";
 import { BankCard } from "@/components/bank-card";
 import { Passbook } from "@/components/passbook";
@@ -7,9 +8,10 @@ import { SpendingStrip } from "@/components/spending-strip";
 import { StartHere } from "@/components/start-here";
 import { TypeBreakdown } from "@/components/type-breakdown";
 import { Button } from "@/components/ui/button";
+import { getMoney } from "@/lib/currency";
 import { getBanks, getDayTotals, getTotal, getTrackerDays, getTypeTotals } from "@/lib/data";
 import { addDays, dayOfMonthIn, monthLabel, monthName, monthRange, shiftMonth, spendingBars } from "@/lib/dates";
-import { formatNPR, todayInNepal } from "@/lib/format";
+import { todayInNepal } from "@/lib/format";
 import { requireUnlockedUser } from "@/lib/session";
 import { parseMonth } from "@/lib/validation";
 
@@ -17,6 +19,7 @@ const RECENT = 6;
 
 export default async function OverviewPage({ searchParams }: PageProps<"/">) {
   const user = await requireUnlockedUser();
+  const money = await getMoney();
   const today = todayInNepal();
   const thisMonth = today.slice(0, 7);
   const month = parseMonth((await searchParams).month) ?? thisMonth;
@@ -30,13 +33,14 @@ export default async function OverviewPage({ searchParams }: PageProps<"/">) {
   const previousEnd = isCurrent ? addDays(sameDay, 1) : previousRange.to;
 
   const [banks, types, dayTotals, previousTotal, recent] = await Promise.all([
-    getBanks(user.id),
+    getBanks(user.id, null),
     getTypeTotals(user.id, { tripId: null, ...range }),
     getDayTotals(user.id, { tripId: null, ...range }),
     getTotal(user.id, previousRange.from, previousEnd),
     getTrackerDays(user.id, null, { month }, RECENT),
   ]);
-  if (banks.length === 0) {
+  // A linked trip can be in the main tracker before it has a bank of its own.
+  if (banks.length === 0 && recent.count === 0 && previousTotal === 0) {
     return (
       <>
         <h1 className="mb-6 text-xl font-semibold">Overview</h1>
@@ -58,13 +62,13 @@ export default async function OverviewPage({ searchParams }: PageProps<"/">) {
           {!isCurrent && <MonthLink month={shiftMonth(month, 1)} label="Next month" icon={<ChevronRight />} />}
         </div>
         <p className="mt-3">
-          <span className="figure">{formatNPR(total)}</span> <span className="text-muted-foreground">spent</span>
+          <span className="figure">{money(total)}</span> <span className="text-muted-foreground">spent</span>
         </p>
         {previousTotal > 0 && (
           <p className="mt-2 text-muted-foreground">
             {difference === 0
               ? `The same as ${comparedTo}.`
-              : `${formatNPR(Math.abs(difference))} ${difference > 0 ? "more" : "less"} than ${comparedTo}.`}
+              : `${money(Math.abs(difference))} ${difference > 0 ? "more" : "less"} than ${comparedTo}.`}
           </p>
         )}
         <div className="mt-5">
@@ -102,6 +106,7 @@ export default async function OverviewPage({ searchParams }: PageProps<"/">) {
             <h2 id="banks" className="mb-3 text-lg font-semibold">
               Banks
             </h2>
+            {banks.length === 0 && <AddBankButton variant="secondary" />}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
               {banks.map((bank) => (
                 <BankCard key={bank.id} bank={bank} />

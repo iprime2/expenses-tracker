@@ -17,7 +17,8 @@ export function useExpenseDialog(): Actions {
 }
 
 type Props = {
-  banks: { id: number; name: string }[];
+  /** Banks of every tracker. The dialog offers only the right one's. */
+  banks: { id: number; name: string; tripId: number | null }[];
   trips: { id: number; name: string; slug: string }[];
   children: ReactNode;
 };
@@ -34,8 +35,12 @@ export function ExpenseDialogProvider({ banks, trips, children }: Props) {
   }, []);
   const actions = useMemo(() => ({ add: () => show(), edit: show }), [show]);
 
-  const needsBank = banks.length === 0;
-  const currentTrip = trips.find((trip) => pathname === `/trips/${trip.slug}`);
+  // New expenses go to the trip whose page is open, or else to the main tracker.
+  const trip = expense
+    ? trips.find(({ id }) => id === expense.tripId)
+    : trips.find(({ slug }) => pathname === `/trips/${slug}`);
+  const trackerBanks = banks.filter(({ tripId }) => tripId === (trip?.id ?? null));
+  const needsBank = trackerBanks.length === 0;
 
   return (
     <ExpenseDialogContext value={actions}>
@@ -43,17 +48,21 @@ export function ExpenseDialogProvider({ banks, trips, children }: Props) {
       <ResponsiveDialog
         open={open}
         onOpenChange={setOpen}
-        title={needsBank ? "Add a bank first" : expense ? "Edit expense" : "Add expense"}
-        description={needsBank ? "Every expense is paid from somewhere. You can add more later." : undefined}
+        title={needsBank ? "Add a bank first" : expense ? "Edit expense" : trip ? `Add to ${trip.name}` : "Add expense"}
+        description={
+          !needsBank
+            ? undefined
+            : trip
+              ? `${trip.name} has its own banks, separate from the main tracker.`
+              : "Every expense is paid from somewhere. You can add more later."
+        }
       >
         {needsBank ? (
-          <BankForm />
+          <BankForm tripId={trip?.id} />
         ) : (
           <ExpenseForm
-            banks={banks}
-            trips={trips}
+            banks={trackerBanks}
             expense={expense}
-            tripId={currentTrip?.id}
             onDone={() => setOpen(false)}
           />
         )}

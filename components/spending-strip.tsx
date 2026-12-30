@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { useCurrency } from "@/components/currency";
 import type { Bar } from "@/lib/dates";
-import { formatNPR } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /** Spending over time, one bar per day (or month). Point at or tap a bar to read it. */
 export function SpendingStrip({ bars, caption }: { bars: Bar[]; caption: string }) {
+  const { money } = useCurrency();
   const [active, setActive] = useState<string>();
   const highest = bars.reduce<Bar | undefined>((best, bar) => (bar.total > (best?.total ?? 0) ? bar : best), undefined);
   if (!highest) return null;
@@ -19,7 +20,7 @@ export function SpendingStrip({ bars, caption }: { bars: Bar[]; caption: string 
       <figcaption className="sr-only">{caption}</figcaption>
       <p className="h-6 text-sm text-muted-foreground" aria-hidden>
         {current ? current.label : `Highest: ${highest.label}`}
-        <span className="ml-2 text-foreground tabular-nums">{formatNPR((current ?? highest).total)}</span>
+        <span className="ml-2 text-foreground tabular-nums">{money((current ?? highest).total)}</span>
       </p>
       <div className="mt-1 flex h-28 md:h-36" onPointerLeave={() => setActive(undefined)} aria-hidden>
         {bars.map((bar) => (
@@ -54,7 +55,7 @@ export function SpendingStrip({ bars, caption }: { bars: Bar[]; caption: string 
           .filter((bar) => bar.total > 0)
           .map((bar) => (
             <li key={bar.key}>
-              {bar.label}: {formatNPR(bar.total)}
+              {bar.label}: {money(bar.total)}
             </li>
           ))}
       </ul>

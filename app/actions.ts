@@ -3,11 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { z } from "zod";
+import { NPR_PER, type Currency } from "@/lib/constants";
+import { saveCurrency } from "@/lib/currency";
 import { db } from "@/lib/db";
 import { setInitialPin, verifyPin } from "@/lib/pin";
 import { endSession, getUser, lock, requireUnlockedUser, unlock } from "@/lib/session";
 import { slugify } from "@/lib/slug";
-import { bankSchema, expenseSchema, idSchema, pinSchema, tripLinkSchema, tripSchema } from "@/lib/validation";
+import { bankSchema, currencySchema, expenseSchema, idSchema, pinSchema, tripLinkSchema, tripSchema } from "@/lib/validation";
 
 export type ActionResult = { error?: string };
 
@@ -53,16 +55,34 @@ export async function signOut() {
   redirect("/login");
 }
 
-export async function addBank(form: FormData): Promise<ActionResult> {
+/** Chooses which currency this device shows amounts in. Stored amounts don't change. */
+export async function setCurrency(currency: Currency): Promise<ActionResult> {
+  await requireUnlockedUser();
+  const parsed = currencySchema.safeParse(currency);
+  if (!parsed.success) return firstError(parsed.error);
+  await saveCurrency(parsed.data);
+  refresh();
+  return {};
+}
+
+/** Adds a bank to a trip, or to the main tracker when `tripId` is null. */
+export async function addBank(tripId: number | null, form: FormData): Promise<ActionResult> {
   const user = await requireUnlockedUser();
+  const trip = idSchema.nullable().safeParse(tripId);
+  if (!trip.success) return { error: "Invalid trip" };
   const parsed = bankSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return firstError(parsed.error);
 
-  const { name, initialBalance } = parsed.data;
-  await db()`
-    INSERT INTO banks (user_id, name, initial_balance) VALUES (${user.id}, ${name}, ${initialBalance})`;
+  const { name, initialBalance, currency } = parsed.data;
+  const rows = await db()`
+    INSERT INTO banks (user_id, trip_id, name, initial_balance, currency)
+    SELECT ${user.id}, ${trip.data}::int, ${name},
+      ROUND(${initialBalance}::numeric * ${NPR_PER[currency]}::numeric, 2), ${currency}
+    WHERE ${trip.data}::int IS NULL
+      OR EXISTS (SELECT 1 FROM trips WHERE id = ${trip.data}::int AND user_id = ${user.id})
+    RETURNING id`;
   refresh();
-  return {};
+  return rows.length ? {} : { error: "That trip no longer exists." };
 }
 
 export async function updateBank(bankId: number, form: FormData): Promise<ActionResult> {
@@ -72,9 +92,10 @@ export async function updateBank(bankId: number, form: FormData): Promise<Action
   if (!id.success) return { error: "Invalid bank" };
   if (!parsed.success) return firstError(parsed.error);
 
-  const { name, initialBalance } = parsed.data;
+  const { name, initialBalance, currency } = parsed.data;
   const rows = await db()`
-    UPDATE banks SET name = ${name}, initial_balance = ${initialBalance}
+    UPDATE banks SET name = ${name}, currency = ${currency},
+      initial_balance = ROUND(${initialBalance}::numeric * ${NPR_PER[currency]}::numeric, 2)
     WHERE id = ${id.data} AND user_id = ${user.id} RETURNING id`;
   refresh();
   return rows.length ? {} : { error: "That bank no longer exists." };
@@ -97,27 +118,25 @@ export async function removeBank(bankId: number, confirmedCount: number): Promis
   return rows.length ? {} : { error: "This bank has new expenses. Check it and try again." };
 }
 
-const MISSING_REFERENCE = "That bank or trip no longer exists. Choose another.";
-
+/** The expense joins its bank's tracker, so a trip and the main tracker can't mix. */
 export async function addExpense(form: FormData): Promise<ActionResult> {
   const user = await requireUnlockedUser();
   const parsed = expenseSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return firstError(parsed.error);
 
-  const { tripId, name, amount, bankId, type, date } = parsed.data;
-  // The conditions make sure the bank and trip both belong to this user.
+  const { name, amount, currency, bankId, type, date } = parsed.data;
   const rows = await db()`
-    INSERT INTO expenses (user_id, bank_id, trip_id, name, amount, type, date)
-    SELECT ${user.id}, b.id, ${tripId}::int, ${name}, ${amount}::numeric, ${type}, ${date}::date
+    INSERT INTO expenses (user_id, bank_id, trip_id, name, amount, currency, type, date)
+    SELECT ${user.id}, b.id, b.trip_id, ${name},
+      ROUND(${amount}::numeric * ${NPR_PER[currency]}::numeric, 2), ${currency}, ${type}, ${date}::date
     FROM banks b
     WHERE b.id = ${bankId} AND b.user_id = ${user.id}
-      AND (${tripId}::int IS NULL
-        OR EXISTS (SELECT 1 FROM trips WHERE id = ${tripId}::int AND user_id = ${user.id}))
     RETURNING id`;
   refresh();
-  return rows.length ? {} : { error: MISSING_REFERENCE };
+  return rows.length ? {} : { error: "That bank no longer exists. Choose another." };
 }
 
+/** An expense can move between banks of its own tracker only. */
 export async function updateExpense(expenseId: number, form: FormData): Promise<ActionResult> {
   const user = await requireUnlockedUser();
   const id = idSchema.safeParse(expenseId);
@@ -125,17 +144,18 @@ export async function updateExpense(expenseId: number, form: FormData): Promise<
   if (!id.success) return { error: "Invalid expense" };
   if (!parsed.success) return firstError(parsed.error);
 
-  const { tripId, name, amount, bankId, type, date } = parsed.data;
+  const { name, amount, currency, bankId, type, date } = parsed.data;
   const rows = await db()`
-    UPDATE expenses SET bank_id = ${bankId}, trip_id = ${tripId}::int, name = ${name},
-      amount = ${amount}::numeric, type = ${type}, date = ${date}::date
-    WHERE id = ${id.data} AND user_id = ${user.id}
-      AND EXISTS (SELECT 1 FROM banks WHERE id = ${bankId} AND user_id = ${user.id})
-      AND (${tripId}::int IS NULL
-        OR EXISTS (SELECT 1 FROM trips WHERE id = ${tripId}::int AND user_id = ${user.id}))
-    RETURNING id`;
+    UPDATE expenses e SET bank_id = b.id, name = ${name},
+      amount = ROUND(${amount}::numeric * ${NPR_PER[currency]}::numeric, 2),
+      currency = ${currency}, type = ${type}, date = ${date}::date
+    FROM banks b
+    WHERE e.id = ${id.data} AND e.user_id = ${user.id}
+      AND b.id = ${bankId} AND b.user_id = ${user.id}
+      AND b.trip_id IS NOT DISTINCT FROM e.trip_id
+    RETURNING e.id`;
   refresh();
-  return rows.length ? {} : { error: "This expense, its bank or its trip no longer exists." };
+  return rows.length ? {} : { error: "This expense or its bank no longer exists." };
 }
 
 export async function removeExpense(expenseId: number): Promise<ActionResult> {
@@ -208,7 +228,7 @@ export async function unlinkTrip(tripId: number): Promise<ActionResult> {
   return {};
 }
 
-/** Deletes the trip and its expenses. `confirmedCount` works as in removeBank. */
+/** Deletes the trip with its banks and expenses. `confirmedCount` works as in removeBank. */
 export async function removeTrip(tripId: number, confirmedCount: number): Promise<ActionResult> {
   const user = await requireUnlockedUser();
   const id = idSchema.safeParse(tripId);

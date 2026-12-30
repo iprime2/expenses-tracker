@@ -3,23 +3,22 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { addExpense, updateExpense } from "@/app/actions";
+import { AmountField } from "@/components/amount-field";
 import { TypeIcon } from "@/components/type-icon";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useSubmit } from "@/hooks/use-submit";
-import { EXPENSE_TYPES } from "@/lib/constants";
+import { EXPENSE_TYPES, type Currency } from "@/lib/constants";
 import type { Expense } from "@/lib/data";
-import { formatNPR, todayInNepal } from "@/lib/format";
+import { formatMoney, todayInNepal, toNPR } from "@/lib/format";
 
 type Option = { id: number; name: string };
 type Props = {
+  /** Banks of the tracker the expense belongs to. */
   banks: Option[];
-  trips: Option[];
   expense?: Expense;
-  /** Trip to preselect for a new expense. */
-  tripId?: number;
   onDone: () => void;
 };
 
@@ -37,17 +36,20 @@ function lastBank(banks: Option[]): number | undefined {
 const control = "h-11 text-base md:text-base";
 
 // Only ever rendered in the browser, inside an open dialog.
-export function ExpenseForm({ banks, trips, expense, tripId, onDone }: Props) {
+export function ExpenseForm({ banks, expense, onDone }: Props) {
   const [defaultBank] = useState(() => expense?.bankId ?? lastBank(banks) ?? banks[0]?.id);
   const { error, pending, onSubmit } = useSubmit(
     expense ? updateExpense.bind(null, expense.id) : addExpense,
     (form) => {
       const data = new FormData(form);
+      const currency = data.get("currency") as Currency;
       try {
         localStorage.setItem(LAST_BANK, String(data.get("bankId")));
       } catch {}
       toast.success(
-        expense ? "Expense saved" : `Added ${data.get("name")}, ${formatNPR(Number(data.get("amount")))}`,
+        expense
+          ? "Expense saved"
+          : `Added ${data.get("name")}, ${formatMoney(toNPR(Number(data.get("amount")), currency), currency)}`,
       );
       onDone();
     },
@@ -55,27 +57,13 @@ export function ExpenseForm({ banks, trips, expense, tripId, onDone }: Props) {
 
   return (
     <form onSubmit={onSubmit} className="grid gap-5">
-      <Field>
-        <FieldLabel htmlFor="amount">Amount</FieldLabel>
-        <div className="flex items-baseline gap-2 border-b border-input pb-1 focus-within:border-ring">
-          <span className="text-2xl text-muted-foreground" aria-hidden>
-            Rs
-          </span>
-          <input
-            id="amount"
-            name="amount"
-            type="number"
-            inputMode="decimal"
-            min="0.01"
-            step="0.01"
-            placeholder="0"
-            defaultValue={expense?.amount}
-            required
-            autoFocus
-            className="w-full min-w-0 [appearance:textfield] bg-transparent text-4xl font-semibold tabular-nums outline-none placeholder:text-muted-foreground/50 [&::-webkit-inner-spin-button]:appearance-none"
-          />
-        </div>
-      </Field>
+      <AmountField
+        name="amount"
+        label="Amount"
+        initial={expense && { npr: expense.amount, currency: expense.currency }}
+        min="0.01"
+        autoFocus
+      />
 
       <Field>
         <FieldLabel htmlFor="name">What for</FieldLabel>
@@ -133,22 +121,6 @@ export function ExpenseForm({ banks, trips, expense, tripId, onDone }: Props) {
             required
             className={control}
           />
-        </Field>
-        <Field className="col-span-2">
-          <FieldLabel htmlFor="tripId">Tracker</FieldLabel>
-          <NativeSelect
-            id="tripId"
-            name="tripId"
-            defaultValue={(expense ? expense.tripId : tripId) ?? ""}
-            className={control}
-          >
-            <NativeSelectOption value="">Main tracker</NativeSelectOption>
-            {trips.map((trip) => (
-              <NativeSelectOption key={trip.id} value={trip.id}>
-                {trip.name}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
         </Field>
       </div>
 

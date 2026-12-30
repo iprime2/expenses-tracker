@@ -1,10 +1,11 @@
 import { ChevronRight, Luggage } from "lucide-react";
 import Link from "next/link";
+import { getMoney } from "@/lib/currency";
 import type { LinkedTrip } from "@/lib/data";
-import { formatNPR } from "@/lib/format";
 
 /** A whole trip as one line of the main tracker. Opens the trip, where the details are. */
-export function LinkedTripRow({ trip }: { trip: LinkedTrip }) {
+export async function LinkedTripRow({ trip }: { trip: LinkedTrip }) {
+  const money = await getMoney();
   return (
     <li>
       <Link
@@ -23,7 +24,7 @@ export function LinkedTripRow({ trip }: { trip: LinkedTrip }) {
             </span>
           </span>
         </span>
-        <span className="shrink-0 font-medium tabular-nums">{formatNPR(trip.amount)}</span>
+        <span className="shrink-0 font-medium tabular-nums">{money(trip.amount)}</span>
         <span className="grid size-10 shrink-0 place-items-center text-muted-foreground">
           <ChevronRight className="size-4" aria-hidden />
         </span>
