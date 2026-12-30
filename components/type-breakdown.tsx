@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { TypeIcon } from "@/components/type-icon";
-import { formatNPR } from "@/lib/format";
+import { getMoney } from "@/lib/currency";
 
 type Props = { totals: { type: string; total: number }[]; hrefFor: (type: string) => string };
 
-export function TypeBreakdown({ totals, hrefFor }: Props) {
+export async function TypeBreakdown({ totals, hrefFor }: Props) {
+  const money = await getMoney();
   const sum = totals.reduce((s, t) => s + t.total, 0);
   const largest = totals[0]?.total ?? 0;
   return (
@@ -22,7 +23,7 @@ export function TypeBreakdown({ totals, hrefFor }: Props) {
               <span className="flex items-center gap-2">
                 <TypeIcon type={type} className="size-4 text-muted-foreground" />
                 <span className="flex-1">{type}</span>
-                <span className="tabular-nums">{formatNPR(total)}</span>
+                <span className="tabular-nums">{money(total)}</span>
                 <span className="w-10 text-right text-sm text-muted-foreground tabular-nums">
                   {Math.round((total / sum) * 100)}%
                 </span>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dateLabel, dayOfMonthIn, monthRange, shiftMonth, spendingBars } from "@/lib/dates";
-import { formatNPR, todayInNepal } from "@/lib/format";
+import { formatMoney, fromNPR, todayInNepal, toNPR } from "@/lib/format";
 import { slugify } from "@/lib/slug";
 import {
   bankSchema,
@@ -13,9 +13,22 @@ import {
 
 describe("format", () => {
   it("formats rupees with lakh grouping", () => {
-    expect(formatNPR(150000)).toBe("Rs 1,50,000");
-    expect(formatNPR(99.5)).toBe("Rs 99.50");
-    expect(formatNPR(-1200)).toBe("-Rs 1,200");
+    expect(formatMoney(150000, "NPR")).toBe("Rs 1,50,000");
+    expect(formatMoney(99.5, "NPR")).toBe("Rs 99.50");
+    expect(formatMoney(-1200, "NPR")).toBe("-Rs 1,200");
+  });
+
+  it("shows NPR amounts in INR at the fixed rate", () => {
+    expect(formatMoney(160, "INR")).toBe("₹100");
+    expect(formatMoney(-350.25, "INR")).toBe("-₹218.91");
+    expect(formatMoney(6000.17, "NPR", { whole: true })).toBe("Rs 6,000");
+  });
+
+  it("gives back exactly what was typed in INR", () => {
+    for (let paisa = 1; paisa <= 100_000; paisa++) {
+      const typed = paisa / 100;
+      if (fromNPR(toNPR(typed, "INR"), "INR") !== typed) expect.fail(`${typed} changed`);
+    }
   });
 
   it("uses Nepal's date, not UTC", () => {
@@ -71,7 +84,7 @@ describe("slugify", () => {
 });
 
 describe("validation", () => {
-  const expense = { name: " Momo ", amount: "250.50", bankId: "2", type: "Food", date: "2026-12-29" };
+  const expense = { currency: "NPR", name: " Momo ", amount: "250.50", bankId: "2", type: "Food", date: "2026-12-29" };
 
   it("accepts a valid expense and keeps the exact amount", () => {
     expect(expenseSchema.parse(expense)).toEqual({ ...expense, bankId: 2, name: "Momo" });
@@ -93,7 +106,9 @@ describe("validation", () => {
   });
 
   it("allows a bank with zero balance", () => {
-    expect(bankSchema.safeParse({ name: "eSewa", initialBalance: "0" }).success).toBe(true);
+    expect(bankSchema.safeParse({ name: "eSewa", initialBalance: "0", currency: "NPR" }).success).toBe(true);
+    expect(bankSchema.safeParse({ name: "eSewa", initialBalance: "0", currency: "USD" }).success).toBe(false);
+    expect(bankSchema.safeParse({ name: "eSewa", initialBalance: "9999999999", currency: "INR" }).success).toBe(false);
   });
 
   it("checks how a trip is linked", () => {

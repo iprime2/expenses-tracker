@@ -2,6 +2,7 @@
 
 import { toast } from "sonner";
 import { addBank, updateBank } from "@/app/actions";
+import { AmountField } from "@/components/amount-field";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -9,7 +10,7 @@ import { useSubmit } from "@/hooks/use-submit";
 import type { Bank } from "@/lib/data";
 
 type Props = {
-  bank?: Pick<Bank, "id" | "name" | "initialBalance">;
+  bank?: Pick<Bank, "id" | "name" | "initialBalance" | "currency">;
   /** Where a new bank goes: a trip, or null for the main tracker. */
   tripId?: number | null;
   onDone?: () => void;
@@ -40,21 +41,14 @@ export function BankForm({ bank, tripId = null, onDone }: Props) {
         />
         <FieldDescription>A bank, a wallet like eSewa, or just &ldquo;Cash&rdquo;.</FieldDescription>
       </Field>
-      <Field>
-        <FieldLabel htmlFor="bank-balance">Initial balance (Rs)</FieldLabel>
-        <Input
-          id="bank-balance"
-          name="initialBalance"
-          type="number"
-          inputMode="decimal"
-          min="0"
-          step="0.01"
-          defaultValue={bank?.initialBalance}
-          required
-          className="h-11 text-base md:text-base"
-        />
-        {bank && <FieldDescription>Add money you&rsquo;ve received since to keep the balance right.</FieldDescription>}
-      </Field>
+      <AmountField
+        name="initialBalance"
+        label="Initial balance"
+        initial={bank && { npr: bank.initialBalance, currency: bank.currency }}
+        min="0"
+      >
+        {bank && <>Add money you&rsquo;ve received since to keep the balance right.</>}
+      </AmountField>
       {error && <FieldError>{error}</FieldError>}
       <Button size="lg" className="h-11 text-base" disabled={pending}>
         {pending ? "Saving…" : bank ? "Save bank" : "Add bank"}

@@ -1,13 +1,25 @@
-import { TIME_ZONE } from "./constants";
+import { CURRENCIES, NPR_PER, TIME_ZONE, type Currency } from "./constants";
 
-const money = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
+// Every stored amount is in NPR. Other currencies are for typing amounts in and showing them.
+const SYMBOLS: Record<Currency, string> = { NPR: "Rs ", INR: "₹" };
 
-export function formatNPR(amount: number): string {
-  const digits = Number.isInteger(amount)
-    ? money.format(Math.abs(amount))
-    : Math.abs(amount).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return `${amount < 0 ? "-" : ""}Rs ${digits}`;
+const cents = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+
+export const toNPR = (amount: number, from: Currency) => cents(amount * NPR_PER[from]);
+export const fromNPR = (npr: number, to: Currency) => cents(npr / NPR_PER[to]);
+
+/** Shows an NPR amount in either currency. `whole` drops the decimals, for averages. */
+export function formatMoney(npr: number, currency: Currency, { whole = false } = {}): string {
+  const converted = fromNPR(Math.abs(npr), currency);
+  const amount = whole ? Math.round(converted) : converted;
+  const digits = amount.toLocaleString("en-IN", {
+    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+    maximumFractionDigits: 2,
+  });
+  return `${npr < 0 ? "-" : ""}${SYMBOLS[currency]}${digits}`;
 }
+
+export const isCurrency = (value: unknown): value is Currency => CURRENCIES.includes(value as Currency);
 
 /** Today's date in Nepal as YYYY-MM-DD. Servers run in UTC, which is 5h45m behind. */
 export function todayInNepal(now = new Date()): string {

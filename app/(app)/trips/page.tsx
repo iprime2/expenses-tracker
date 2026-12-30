@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AddTripButton } from "@/components/trip-actions";
+import { getMoney } from "@/lib/currency";
 import { getTrips } from "@/lib/data";
 import { rangeLabel } from "@/lib/dates";
-import { formatNPR } from "@/lib/format";
 import { requireUnlockedUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Trips" };
 
 export default async function TripsPage() {
   const user = await requireUnlockedUser();
+  const money = await getMoney();
   const trips = await getTrips(user.id);
 
   return (
@@ -37,7 +38,7 @@ export default async function TripsPage() {
                     {trip.link && ", linked to the main tracker"}
                   </span>
                 </span>
-                <span className="shrink-0 text-lg font-medium tabular-nums">{formatNPR(trip.total)}</span>
+                <span className="shrink-0 text-lg font-medium tabular-nums">{money(trip.total)}</span>
               </Link>
             </li>
           ))}

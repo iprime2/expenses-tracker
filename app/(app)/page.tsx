@@ -8,9 +8,10 @@ import { SpendingStrip } from "@/components/spending-strip";
 import { StartHere } from "@/components/start-here";
 import { TypeBreakdown } from "@/components/type-breakdown";
 import { Button } from "@/components/ui/button";
+import { getMoney } from "@/lib/currency";
 import { getBanks, getDayTotals, getTotal, getTrackerDays, getTypeTotals } from "@/lib/data";
 import { addDays, dayOfMonthIn, monthLabel, monthName, monthRange, shiftMonth, spendingBars } from "@/lib/dates";
-import { formatNPR, todayInNepal } from "@/lib/format";
+import { todayInNepal } from "@/lib/format";
 import { requireUnlockedUser } from "@/lib/session";
 import { parseMonth } from "@/lib/validation";
 
@@ -18,6 +19,7 @@ const RECENT = 6;
 
 export default async function OverviewPage({ searchParams }: PageProps<"/">) {
   const user = await requireUnlockedUser();
+  const money = await getMoney();
   const today = todayInNepal();
   const thisMonth = today.slice(0, 7);
   const month = parseMonth((await searchParams).month) ?? thisMonth;
@@ -60,13 +62,13 @@ export default async function OverviewPage({ searchParams }: PageProps<"/">) {
           {!isCurrent && <MonthLink month={shiftMonth(month, 1)} label="Next month" icon={<ChevronRight />} />}
         </div>
         <p className="mt-3">
-          <span className="figure">{formatNPR(total)}</span> <span className="text-muted-foreground">spent</span>
+          <span className="figure">{money(total)}</span> <span className="text-muted-foreground">spent</span>
         </p>
         {previousTotal > 0 && (
           <p className="mt-2 text-muted-foreground">
             {difference === 0
               ? `The same as ${comparedTo}.`
-              : `${formatNPR(Math.abs(difference))} ${difference > 0 ? "more" : "less"} than ${comparedTo}.`}
+              : `${money(Math.abs(difference))} ${difference > 0 ? "more" : "less"} than ${comparedTo}.`}
           </p>
         )}
         <div className="mt-5">

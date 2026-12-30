@@ -3,11 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { z } from "zod";
+import { NPR_PER, type Currency } from "@/lib/constants";
+import { saveCurrency } from "@/lib/currency";
 import { db } from "@/lib/db";
 import { setInitialPin, verifyPin } from "@/lib/pin";
 import { endSession, getUser, lock, requireUnlockedUser, unlock } from "@/lib/session";
 import { slugify } from "@/lib/slug";
-import { bankSchema, expenseSchema, idSchema, pinSchema, tripLinkSchema, tripSchema } from "@/lib/validation";
+import { bankSchema, currencySchema, expenseSchema, idSchema, pinSchema, tripLinkSchema, tripSchema } from "@/lib/validation";
 
 export type ActionResult = { error?: string };
 
@@ -53,6 +55,16 @@ export async function signOut() {
   redirect("/login");
 }
 
+/** Chooses which currency this device shows amounts in. Stored amounts don't change. */
+export async function setCurrency(currency: Currency): Promise<ActionResult> {
+  await requireUnlockedUser();
+  const parsed = currencySchema.safeParse(currency);
+  if (!parsed.success) return firstError(parsed.error);
+  await saveCurrency(parsed.data);
+  refresh();
+  return {};
+}
+
 /** Adds a bank to a trip, or to the main tracker when `tripId` is null. */
 export async function addBank(tripId: number | null, form: FormData): Promise<ActionResult> {
   const user = await requireUnlockedUser();
@@ -61,10 +73,11 @@ export async function addBank(tripId: number | null, form: FormData): Promise<Ac
   const parsed = bankSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return firstError(parsed.error);
 
-  const { name, initialBalance } = parsed.data;
+  const { name, initialBalance, currency } = parsed.data;
   const rows = await db()`
-    INSERT INTO banks (user_id, trip_id, name, initial_balance)
-    SELECT ${user.id}, ${trip.data}::int, ${name}, ${initialBalance}::numeric
+    INSERT INTO banks (user_id, trip_id, name, initial_balance, currency)
+    SELECT ${user.id}, ${trip.data}::int, ${name},
+      ROUND(${initialBalance}::numeric * ${NPR_PER[currency]}::numeric, 2), ${currency}
     WHERE ${trip.data}::int IS NULL
       OR EXISTS (SELECT 1 FROM trips WHERE id = ${trip.data}::int AND user_id = ${user.id})
     RETURNING id`;
@@ -79,9 +92,10 @@ export async function updateBank(bankId: number, form: FormData): Promise<Action
   if (!id.success) return { error: "Invalid bank" };
   if (!parsed.success) return firstError(parsed.error);
 
-  const { name, initialBalance } = parsed.data;
+  const { name, initialBalance, currency } = parsed.data;
   const rows = await db()`
-    UPDATE banks SET name = ${name}, initial_balance = ${initialBalance}
+    UPDATE banks SET name = ${name}, currency = ${currency},
+      initial_balance = ROUND(${initialBalance}::numeric * ${NPR_PER[currency]}::numeric, 2)
     WHERE id = ${id.data} AND user_id = ${user.id} RETURNING id`;
   refresh();
   return rows.length ? {} : { error: "That bank no longer exists." };
@@ -110,10 +124,11 @@ export async function addExpense(form: FormData): Promise<ActionResult> {
   const parsed = expenseSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return firstError(parsed.error);
 
-  const { name, amount, bankId, type, date } = parsed.data;
+  const { name, amount, currency, bankId, type, date } = parsed.data;
   const rows = await db()`
-    INSERT INTO expenses (user_id, bank_id, trip_id, name, amount, type, date)
-    SELECT ${user.id}, b.id, b.trip_id, ${name}, ${amount}::numeric, ${type}, ${date}::date
+    INSERT INTO expenses (user_id, bank_id, trip_id, name, amount, currency, type, date)
+    SELECT ${user.id}, b.id, b.trip_id, ${name},
+      ROUND(${amount}::numeric * ${NPR_PER[currency]}::numeric, 2), ${currency}, ${type}, ${date}::date
     FROM banks b
     WHERE b.id = ${bankId} AND b.user_id = ${user.id}
     RETURNING id`;
@@ -129,10 +144,11 @@ export async function updateExpense(expenseId: number, form: FormData): Promise<
   if (!id.success) return { error: "Invalid expense" };
   if (!parsed.success) return firstError(parsed.error);
 
-  const { name, amount, bankId, type, date } = parsed.data;
+  const { name, amount, currency, bankId, type, date } = parsed.data;
   const rows = await db()`
-    UPDATE expenses e SET bank_id = b.id, name = ${name}, amount = ${amount}::numeric,
-      type = ${type}, date = ${date}::date
+    UPDATE expenses e SET bank_id = b.id, name = ${name},
+      amount = ROUND(${amount}::numeric * ${NPR_PER[currency]}::numeric, 2),
+      currency = ${currency}, type = ${type}, date = ${date}::date
     FROM banks b
     WHERE e.id = ${id.data} AND e.user_id = ${user.id}
       AND b.id = ${bankId} AND b.user_id = ${user.id}

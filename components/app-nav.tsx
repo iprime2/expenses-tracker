@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTransition } from "react";
 import { lockApp, signOut } from "@/app/actions";
+import { CurrencySwitch } from "@/components/currency";
 import { useExpenseDialog } from "@/components/expense-dialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -53,7 +54,8 @@ export function SideNav({ login }: { login: string }) {
           </Link>
         ))}
       </nav>
-      <div className="mt-auto">
+      <div className="mt-auto grid gap-3">
+        <CurrencySwitch />
         <AccountMenu login={login} />
       </div>
     </aside>

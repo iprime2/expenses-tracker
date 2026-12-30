@@ -1,4 +1,6 @@
 -- Safe to run repeatedly. Statements are split on ";" at end of line.
+--
+-- Every amount is stored in NPR. `currency` is only what the user typed it in, for editing.
 
 CREATE TABLE IF NOT EXISTS users (
   id SERIAL PRIMARY KEY,
@@ -31,6 +33,7 @@ CREATE TABLE IF NOT EXISTS banks (
   trip_id INT REFERENCES trips(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   initial_balance NUMERIC(12,2) NOT NULL CHECK (initial_balance >= 0),
+  currency TEXT NOT NULL DEFAULT 'NPR' CHECK (currency IN ('NPR', 'INR')),
   created_at TIMESTAMP DEFAULT NOW()
 );
 
@@ -44,6 +47,7 @@ CREATE TABLE IF NOT EXISTS expenses (
   trip_id INT REFERENCES trips(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   amount NUMERIC(12,2) NOT NULL CHECK (amount > 0),
+  currency TEXT NOT NULL DEFAULT 'NPR' CHECK (currency IN ('NPR', 'INR')),
   type TEXT NOT NULL,
   date DATE NOT NULL DEFAULT CURRENT_DATE,
   created_at TIMESTAMP DEFAULT NOW()
@@ -55,10 +59,17 @@ CREATE INDEX IF NOT EXISTS expenses_bank_idx ON expenses (bank_id);
 
 CREATE INDEX IF NOT EXISTS expenses_trip_idx ON expenses (trip_id);
 
--- Brings older databases up to date: trips that can be linked and have their own banks.
+-- Brings older databases up to date: trips that can be linked and have their own
+-- banks, and amounts typed in INR.
 ALTER TABLE banks ADD COLUMN IF NOT EXISTS trip_id INT REFERENCES trips(id) ON DELETE CASCADE;
 
 CREATE INDEX IF NOT EXISTS banks_trip_idx ON banks (trip_id);
+
+ALTER TABLE banks ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'NPR'
+  CHECK (currency IN ('NPR', 'INR'));
+
+ALTER TABLE expenses ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'NPR'
+  CHECK (currency IN ('NPR', 'INR'));
 
 ALTER TABLE trips ADD COLUMN IF NOT EXISTS linked_date DATE;
 
@@ -78,11 +89,11 @@ ALTER TABLE expenses ADD CONSTRAINT expenses_trip_id_fkey
 -- one main line whose amount is always the trip's current total, so nothing is stored twice.
 CREATE OR REPLACE VIEW tracker_items AS
   SELECT user_id, trip_id AS tracker_id, id, name, amount, type, date, bank_id,
-    NULL::int AS linked_trip_id
+    NULL::int AS linked_trip_id, currency
   FROM expenses
   UNION ALL
   SELECT t.user_id, NULL, t.id, t.name,
     COALESCE((SELECT SUM(e.amount) FROM expenses e WHERE e.trip_id = t.id), 0),
-    t.linked_type, t.linked_date, NULL, t.id
+    t.linked_type, t.linked_date, NULL, t.id, NULL
   FROM trips t
   WHERE t.linked_date IS NOT NULL;

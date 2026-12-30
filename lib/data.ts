@@ -1,9 +1,10 @@
 import "server-only";
 import { cache } from "react";
+import type { Currency } from "./constants";
 import { db } from "./db";
 import type { Filters } from "./validation";
 
-// NUMERIC arrives as a string. Sums are done in Postgres; numbers here are for display only.
+// Every amount is in NPR. NUMERIC arrives as a string. Sums are done in Postgres; numbers here are for display only.
 
 export type Bank = {
   id: number;
@@ -11,6 +12,8 @@ export type Bank = {
   tripId: number | null;
   name: string;
   initialBalance: number;
+  /** What the balance was typed in. */
+  currency: Currency;
   spent: number;
   remaining: number;
   expenseCount: number;
@@ -32,6 +35,8 @@ export type Expense = {
   id: number;
   name: string;
   amount: number;
+  /** What the amount was typed in. */
+  currency: Currency;
   type: string;
   date: string;
   bankId: number;
@@ -55,7 +60,7 @@ export type TrackerDay = { date: string; total: number; trips: LinkedTrip[]; exp
 /** Banks of every tracker. */
 export const getAllBanks = cache(async (userId: number): Promise<Bank[]> => {
   const rows = await db()`
-    SELECT b.id, b.trip_id, b.name, b.initial_balance,
+    SELECT b.id, b.trip_id, b.name, b.initial_balance, b.currency,
       COALESCE(SUM(e.amount), 0) AS spent,
       b.initial_balance - COALESCE(SUM(e.amount), 0) AS remaining,
       COUNT(e.id)::int AS expense_count
@@ -68,6 +73,7 @@ export const getAllBanks = cache(async (userId: number): Promise<Bank[]> => {
     tripId: r.trip_id,
     name: r.name,
     initialBalance: Number(r.initial_balance),
+    currency: r.currency,
     spent: Number(r.spent),
     remaining: Number(r.remaining),
     expenseCount: r.expense_count,
@@ -158,7 +164,7 @@ export async function getTrackerDays(
 ): Promise<{ days: TrackerDay[]; shown: number; count: number; total: number }> {
   const { bankId = null, type = null, month = null, query = null } = filters;
   const rows = await db()`
-    SELECT i.id, i.name, i.amount, i.type, i.date::text AS date, i.tracker_id,
+    SELECT i.id, i.name, i.amount, i.currency, i.type, i.date::text AS date, i.tracker_id,
       i.bank_id, b.name AS bank_name, i.linked_trip_id, t.slug,
       (SELECT COUNT(*) FROM expenses e WHERE e.trip_id = i.linked_trip_id)::int AS expense_count,
       SUM(i.amount) OVER (PARTITION BY i.date) AS day_total,
@@ -190,6 +196,7 @@ export async function getTrackerDays(
       day!.expenses.push({
         ...line,
         id: r.id,
+        currency: r.currency,
         date: r.date,
         bankId: r.bank_id,
         bankName: r.bank_name,

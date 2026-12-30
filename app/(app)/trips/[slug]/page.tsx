@@ -11,9 +11,9 @@ import { StartHere } from "@/components/start-here";
 import { TripMenu } from "@/components/trip-actions";
 import { TripLink } from "@/components/trip-link";
 import { TypeBreakdown } from "@/components/type-breakdown";
+import { getMoney } from "@/lib/currency";
 import { getBanks, getDayTotals, getTrackerDays, getTrips, getTypeTotals } from "@/lib/data";
 import { addDays, rangeLabel, spendingBars } from "@/lib/dates";
-import { formatNPR } from "@/lib/format";
 import { requireUnlockedUser } from "@/lib/session";
 import { parseFilters, parseLimit } from "@/lib/validation";
 
@@ -21,6 +21,7 @@ export const metadata: Metadata = { title: "Trip" };
 
 export default async function TripPage({ params, searchParams }: PageProps<"/trips/[slug]">) {
   const user = await requireUnlockedUser();
+  const money = await getMoney();
   const { slug } = await params;
   const trip = (await getTrips(user.id)).find((t) => t.slug === slug);
   if (!trip) notFound();
@@ -46,13 +47,13 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
           <TripMenu trip={trip} bankCount={banks.length} />
         </div>
         <p className="mt-2">
-          <span className="figure">{formatNPR(trip.total)}</span> <span className="text-muted-foreground">spent</span>
+          <span className="figure">{money(trip.total)}</span> <span className="text-muted-foreground">spent</span>
         </p>
         {firstDate && lastDate && (
           <>
             <p className="mt-2 text-muted-foreground">
               {rangeLabel(firstDate, lastDate)}
-              {days > 1 && `, about ${formatNPR(Math.round(trip.total / days))} per spending day`}
+              {days > 1 && `, about ${money(trip.total / days, { whole: true })} per spending day`}
             </p>
             <div className="mt-5">
               {/* At least a week wide, so a new trip isn't one giant bar. */}
@@ -108,7 +109,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
                 <ExpenseFilters filters={filters} banks={banks} />
                 {(bankId || type) && result.count > 0 && (
                   <p className="mt-3 text-sm text-muted-foreground tabular-nums">
-                    {formatNPR(result.total)} in {result.count} matching
+                    {money(result.total)} in {result.count} matching
                   </p>
                 )}
                 <div className="mt-4">

@@ -6,8 +6,8 @@ import { Passbook } from "@/components/passbook";
 import { ShowMore } from "@/components/show-more";
 import { StartHere } from "@/components/start-here";
 import { Button } from "@/components/ui/button";
+import { getMoney } from "@/lib/currency";
 import { getBanks, getMonths, getTrackerDays } from "@/lib/data";
-import { formatNPR } from "@/lib/format";
 import { requireUnlockedUser } from "@/lib/session";
 import { parseFilters, parseLimit } from "@/lib/validation";
 
@@ -15,6 +15,7 @@ export const metadata: Metadata = { title: "Expenses" };
 
 export default async function ExpensesPage({ searchParams }: PageProps<"/expenses">) {
   const user = await requireUnlockedUser();
+  const money = await getMoney();
   const params = await searchParams;
   const filters = parseFilters(params);
   const [banks, months, result] = await Promise.all([
@@ -45,7 +46,7 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
       <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <h1 className="text-xl font-semibold">Expenses</h1>
         <p className="text-muted-foreground tabular-nums">
-          <span className="text-foreground">{formatNPR(result.total)}</span> in {result.count}{" "}
+          <span className="text-foreground">{money(result.total)}</span> in {result.count}{" "}
           {result.count === 1 ? "expense" : "expenses"}
         </p>
       </div>

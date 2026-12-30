@@ -4,13 +4,14 @@ import { useState } from "react";
 import { removeBank } from "@/app/actions";
 import { BankForm } from "@/components/bank-form";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { useCurrency } from "@/components/currency";
 import { ResponsiveDialog } from "@/components/responsive-dialog";
 import { RowMenu } from "@/components/row-menu";
 import type { Bank } from "@/lib/data";
-import { formatNPR } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export function BankCard({ bank, editable = false }: { bank: Bank; editable?: boolean }) {
+  const { money } = useCurrency();
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const overspent = bank.remaining < 0;
@@ -31,7 +32,7 @@ export function BankCard({ bank, editable = false }: { bank: Bank; editable?: bo
         )}
       </div>
       <p className={cn("text-2xl font-semibold tabular-nums", overspent && "text-destructive")}>
-        {formatNPR(bank.remaining)}{" "}
+        {money(bank.remaining)}{" "}
         <span className="text-sm font-normal text-muted-foreground">{overspent ? "overspent" : "remaining"}</span>
       </p>
       <div className="mt-3 h-1.5 overflow-hidden rounded-[4px] bg-secondary" aria-hidden>
@@ -43,11 +44,11 @@ export function BankCard({ bank, editable = false }: { bank: Bank; editable?: bo
       <dl className="mt-2 flex justify-between gap-4 text-sm tabular-nums">
         <div className="flex gap-1.5">
           <dt className="text-muted-foreground">Spent</dt>
-          <dd>{formatNPR(bank.spent)}</dd>
+          <dd>{money(bank.spent)}</dd>
         </div>
         <div className="flex gap-1.5">
           <dt className="text-muted-foreground">Initial</dt>
-          <dd>{formatNPR(bank.initialBalance)}</dd>
+          <dd>{money(bank.initialBalance)}</dd>
         </div>
       </dl>
 
@@ -63,7 +64,7 @@ export function BankCard({ bank, editable = false }: { bank: Bank; editable?: bo
             description={
               n === 0
                 ? "It has no expenses, so nothing else changes."
-                : `This also permanently deletes its ${n === 1 ? "1 expense" : `${n} expenses`}, ${formatNPR(bank.spent)} in total.`
+                : `This also permanently deletes its ${n === 1 ? "1 expense" : `${n} expenses`}, ${money(bank.spent)} in total.`
             }
             confirmLabel={n === 0 ? "Remove bank" : "Remove bank and expenses"}
             doneMessage={`Removed ${bank.name}`}
