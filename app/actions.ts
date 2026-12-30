@@ -9,7 +9,7 @@ import { db } from "@/lib/db";
 import { setInitialPin, verifyPin } from "@/lib/pin";
 import { endSession, getUser, lock, requireUnlockedUser, unlock } from "@/lib/session";
 import { slugify } from "@/lib/slug";
-import { bankSchema, currencySchema, expenseSchema, idSchema, pinSchema, tripLinkSchema, tripSchema } from "@/lib/validation";
+import { bankSchema, currencySchema, depositSchema, expenseSchema, idSchema, pinSchema, tripLinkSchema, tripSchema } from "@/lib/validation";
 
 export type ActionResult = { error?: string };
 
@@ -116,6 +116,35 @@ export async function removeBank(bankId: number, confirmedCount: number): Promis
     RETURNING id`;
   refresh();
   return rows.length ? {} : { error: "This bank has new expenses. Check it and try again." };
+}
+
+/** Puts money into a bank. It raises the balance and never counts as spending. */
+export async function addDeposit(bankId: number, form: FormData): Promise<ActionResult> {
+  const user = await requireUnlockedUser();
+  const id = idSchema.safeParse(bankId);
+  const parsed = depositSchema.safeParse(Object.fromEntries(form));
+  if (!id.success) return { error: "Invalid bank" };
+  if (!parsed.success) return firstError(parsed.error);
+
+  const { amount, currency, note, date } = parsed.data;
+  const rows = await db()`
+    INSERT INTO deposits (bank_id, amount, note, date)
+    SELECT id, ROUND(${amount}::numeric * ${NPR_PER[currency]}::numeric, 2), ${note}, ${date}::date
+    FROM banks WHERE id = ${id.data} AND user_id = ${user.id}
+    RETURNING id`;
+  refresh();
+  return rows.length ? {} : { error: "That bank no longer exists." };
+}
+
+export async function removeDeposit(depositId: number): Promise<ActionResult> {
+  const user = await requireUnlockedUser();
+  const id = idSchema.safeParse(depositId);
+  if (!id.success) return { error: "Invalid entry" };
+  await db()`
+    DELETE FROM deposits d USING banks b
+    WHERE d.id = ${id.data} AND b.id = d.bank_id AND b.user_id = ${user.id}`;
+  refresh();
+  return {};
 }
 
 /** The expense joins its bank's tracker, so a trip and the main tracker can't mix. */

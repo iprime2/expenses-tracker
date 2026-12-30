@@ -6,6 +6,9 @@ import type { Filters } from "./validation";
 
 // Every amount is in NPR. NUMERIC arrives as a string. Sums are done in Postgres; numbers here are for display only.
 
+/** Money put into a bank after it was added. */
+export type Deposit = { id: number; amount: number; note: string; date: string };
+
 export type Bank = {
   id: number;
   /** The trip it belongs to, or null for the main tracker. */
@@ -14,6 +17,9 @@ export type Bank = {
   initialBalance: number;
   /** What the balance was typed in. */
   currency: Currency;
+  /** Newest first. `added` is their total. */
+  deposits: Deposit[];
+  added: number;
   spent: number;
   remaining: number;
   expenseCount: number;
@@ -61,12 +67,23 @@ export type TrackerDay = { date: string; total: number; trips: LinkedTrip[]; exp
 export const getAllBanks = cache(async (userId: number): Promise<Bank[]> => {
   const rows = await db()`
     SELECT b.id, b.trip_id, b.name, b.initial_balance, b.currency,
-      COALESCE(SUM(e.amount), 0) AS spent,
-      b.initial_balance - COALESCE(SUM(e.amount), 0) AS remaining,
-      COUNT(e.id)::int AS expense_count
-    FROM banks b LEFT JOIN expenses e ON e.bank_id = b.id
+      d.deposits, d.added, e.spent, e.expense_count,
+      b.initial_balance + d.added - e.spent AS remaining
+    FROM banks b
+    CROSS JOIN LATERAL (
+      SELECT COALESCE(SUM(amount), 0) AS spent, COUNT(*)::int AS expense_count
+      FROM expenses WHERE bank_id = b.id
+    ) e
+    CROSS JOIN LATERAL (
+      SELECT COALESCE(SUM(amount), 0) AS added,
+        COALESCE(
+          json_agg(json_build_object('id', id, 'amount', amount, 'note', note, 'date', date)
+            ORDER BY date DESC, id DESC),
+          '[]'
+        ) AS deposits
+      FROM deposits WHERE bank_id = b.id
+    ) d
     WHERE b.user_id = ${userId}
-    GROUP BY b.id
     ORDER BY b.id`;
   return rows.map((r) => ({
     id: r.id,
@@ -74,6 +91,8 @@ export const getAllBanks = cache(async (userId: number): Promise<Bank[]> => {
     name: r.name,
     initialBalance: Number(r.initial_balance),
     currency: r.currency,
+    deposits: r.deposits,
+    added: Number(r.added),
     spent: Number(r.spent),
     remaining: Number(r.remaining),
     expenseCount: r.expense_count,

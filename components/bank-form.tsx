@@ -46,9 +46,7 @@ export function BankForm({ bank, tripId = null, onDone }: Props) {
         label="Initial balance"
         initial={bank && { npr: bank.initialBalance, currency: bank.currency }}
         min="0"
-      >
-        {bank && <>Add money you&rsquo;ve received since to keep the balance right.</>}
-      </AmountField>
+      />
       {error && <FieldError>{error}</FieldError>}
       <Button size="lg" className="h-11 text-base" disabled={pending}>
         {pending ? "Saving…" : bank ? "Save bank" : "Add bank"}

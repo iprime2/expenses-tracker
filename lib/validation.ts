@@ -19,6 +19,8 @@ export const idSchema = z.coerce.number().int().positive().max(MAX_ID);
 
 export const pinSchema = z.string().regex(/^\d{4}$/, "PIN must be exactly 4 digits");
 
+const date = z.iso.date("Enter a valid date").refine((v) => /^20\d{2}/.test(v), "Check the year");
+
 export const bankSchema = z
   .object({
     name: z.string().trim().min(1, "Enter a bank name").max(60, "Bank name is too long"),
@@ -27,12 +29,20 @@ export const bankSchema = z
   })
   .refine((v) => toNPR(Number(v.initialBalance), v.currency) <= MAX_AMOUNT, "Balance is too large");
 
+export const depositSchema = z
+  .object({
+    amount: amount("Amount").refine((v) => Number(v) > 0, "Amount must be more than 0"),
+    currency: currencySchema,
+    note: z.string().trim().max(120, "Note is too long"),
+    date,
+  })
+  .refine((v) => toNPR(Number(v.amount), v.currency) <= MAX_AMOUNT, "Amount is too large");
+
 export const tripSchema = z.object({
   name: z.string().trim().min(1, "Enter a trip name").max(60, "Trip name is too long"),
 });
 
 const type = z.enum(EXPENSE_TYPES, "Choose a type");
-const date = z.iso.date("Enter a valid date").refine((v) => /^20\d{2}/.test(v), "Check the year");
 
 /** How a linked trip appears in the main tracker. */
 export const tripLinkSchema = z.object({ type, date });

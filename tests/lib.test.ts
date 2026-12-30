@@ -4,6 +4,7 @@ import { formatMoney, fromNPR, todayInNepal, toNPR } from "@/lib/format";
 import { slugify } from "@/lib/slug";
 import {
   bankSchema,
+  depositSchema,
   expenseSchema,
   parseFilters,
   parseLimit,
@@ -109,6 +110,15 @@ describe("validation", () => {
     expect(bankSchema.safeParse({ name: "eSewa", initialBalance: "0", currency: "NPR" }).success).toBe(true);
     expect(bankSchema.safeParse({ name: "eSewa", initialBalance: "0", currency: "USD" }).success).toBe(false);
     expect(bankSchema.safeParse({ name: "eSewa", initialBalance: "9999999999", currency: "INR" }).success).toBe(false);
+  });
+
+  it("checks money added to a bank", () => {
+    const deposit = { amount: "500", currency: "INR", note: " Salary ", date: "2026-12-30" };
+    expect(depositSchema.parse(deposit)).toEqual({ ...deposit, note: "Salary" });
+    expect(depositSchema.safeParse({ ...deposit, note: "" }).success).toBe(true);
+    expect(depositSchema.safeParse({ ...deposit, amount: "0" }).success).toBe(false);
+    expect(depositSchema.safeParse({ ...deposit, amount: "-5" }).success).toBe(false);
+    expect(depositSchema.safeParse({ ...deposit, amount: "9999999999" }).success).toBe(false);
   });
 
   it("checks how a trip is linked", () => {

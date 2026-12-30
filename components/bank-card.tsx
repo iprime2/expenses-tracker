@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { removeBank } from "@/app/actions";
 import { BankForm } from "@/components/bank-form";
+import { AddMoney, MoneyAdded } from "@/components/bank-money";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { useCurrency } from "@/components/currency";
 import { ResponsiveDialog } from "@/components/responsive-dialog";
@@ -15,7 +16,8 @@ export function BankCard({ bank, editable = false }: { bank: Bank; editable?: bo
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const overspent = bank.remaining < 0;
-  const spentShare = bank.initialBalance > 0 ? Math.min(bank.spent / bank.initialBalance, 1) : bank.spent > 0 ? 1 : 0;
+  const funds = bank.initialBalance + bank.added;
+  const spentShare = funds > 0 ? Math.min(bank.spent / funds, 1) : bank.spent > 0 ? 1 : 0;
   const n = bank.expenseCount;
 
   return (
@@ -41,7 +43,7 @@ export function BankCard({ bank, editable = false }: { bank: Bank; editable?: bo
           style={{ width: `${spentShare * 100}%` }}
         />
       </div>
-      <dl className="mt-2 flex justify-between gap-4 text-sm tabular-nums">
+      <dl className="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm tabular-nums">
         <div className="flex gap-1.5">
           <dt className="text-muted-foreground">Spent</dt>
           <dd>{money(bank.spent)}</dd>
@@ -50,10 +52,20 @@ export function BankCard({ bank, editable = false }: { bank: Bank; editable?: bo
           <dt className="text-muted-foreground">Initial</dt>
           <dd>{money(bank.initialBalance)}</dd>
         </div>
+        {!editable && bank.added > 0 && (
+          <div className="flex gap-1.5">
+            <dt className="text-muted-foreground">Added</dt>
+            <dd>{money(bank.added)}</dd>
+          </div>
+        )}
       </dl>
 
       {editable && (
         <>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <AddMoney bank={bank} />
+            {bank.added > 0 && <MoneyAdded bank={bank} />}
+          </div>
           <ResponsiveDialog open={editing} onOpenChange={setEditing} title="Edit bank">
             <BankForm bank={bank} onDone={() => setEditing(false)} />
           </ResponsiveDialog>
@@ -63,8 +75,8 @@ export function BankCard({ bank, editable = false }: { bank: Bank; editable?: bo
             title={`Remove ${bank.name}?`}
             description={
               n === 0
-                ? "It has no expenses, so nothing else changes."
-                : `This also permanently deletes its ${n === 1 ? "1 expense" : `${n} expenses`}, ${money(bank.spent)} in total.`
+                ? `It has no expenses${bank.added > 0 ? ", but its record of money added goes too" : ", so nothing else changes"}.`
+                : `This also permanently deletes its ${n === 1 ? "1 expense" : `${n} expenses`}, ${money(bank.spent)} in total${bank.added > 0 ? ", and its record of money added" : ""}.`
             }
             confirmLabel={n === 0 ? "Remove bank" : "Remove bank and expenses"}
             doneMessage={`Removed ${bank.name}`}
