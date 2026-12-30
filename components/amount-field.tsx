@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useCurrency } from "@/components/currency";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { CURRENCIES, type Currency } from "@/lib/constants";
 import { formatMoney, fromNPR, toNPR } from "@/lib/format";
 
@@ -13,11 +13,10 @@ type Props = {
   initial?: { npr: number; currency: Currency };
   min: string;
   autoFocus?: boolean;
-  children?: ReactNode;
 };
 
 /** An amount typed in NPR or INR, with the other one shown underneath. */
-export function AmountField({ name, label, initial, min, autoFocus, children }: Props) {
+export function AmountField({ name, label, initial, min, autoFocus }: Props) {
   const shown = useCurrency().currency;
   const [currency, setCurrency] = useState<Currency>(initial?.currency ?? shown);
   const [value, setValue] = useState(() => (initial ? String(fromNPR(initial.npr, initial.currency)) : ""));
@@ -69,7 +68,6 @@ export function AmountField({ name, label, initial, min, autoFocus, children }: 
           {amount > 0 && `= ${formatMoney(toNPR(amount, currency), other)}`}
         </output>
       </div>
-      {children && <FieldDescription>{children}</FieldDescription>}
     </Field>
   );
 }

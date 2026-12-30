@@ -39,6 +39,18 @@ CREATE TABLE IF NOT EXISTS banks (
 
 CREATE INDEX IF NOT EXISTS banks_user_idx ON banks (user_id);
 
+-- Money put into a bank after it was added. It raises the balance and is not an expense.
+CREATE TABLE IF NOT EXISTS deposits (
+  id SERIAL PRIMARY KEY,
+  bank_id INT NOT NULL REFERENCES banks(id) ON DELETE CASCADE,
+  amount NUMERIC(12,2) NOT NULL CHECK (amount > 0),
+  note TEXT NOT NULL DEFAULT '',
+  date DATE NOT NULL DEFAULT CURRENT_DATE,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS deposits_bank_idx ON deposits (bank_id);
+
 CREATE TABLE IF NOT EXISTS expenses (
   id SERIAL PRIMARY KEY,
   user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
