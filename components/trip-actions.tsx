@@ -12,7 +12,6 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useSubmit } from "@/hooks/use-submit";
 import type { Trip } from "@/lib/data";
-import { formatNPR } from "@/lib/format";
 
 function TripForm({ trip, onDone }: { trip?: Pick<Trip, "id" | "name">; onDone?: () => void }) {
   // Adding a trip goes straight to its page, so only a rename reaches the callback.
@@ -58,10 +57,14 @@ export function AddTripButton() {
   );
 }
 
-export function TripMenu({ trip }: { trip: Trip }) {
+export function TripMenu({ trip, bankCount }: { trip: Trip; bankCount: number }) {
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const n = trip.expenseCount;
+  const contents = [
+    bankCount > 0 && (bankCount === 1 ? "1 bank" : `${bankCount} banks`),
+    n > 0 && (n === 1 ? "1 expense" : `${n} expenses`),
+  ].filter(Boolean);
   return (
     <>
       <RowMenu label={trip.name} onEdit={() => setEditing(true)} onRemove={() => setConfirming(true)} removeLabel="Remove" />
@@ -73,9 +76,9 @@ export function TripMenu({ trip }: { trip: Trip }) {
         onOpenChange={setConfirming}
         title={`Remove ${trip.name}?`}
         description={
-          n === 0
-            ? "It has no expenses, so nothing else changes."
-            : `This also deletes its ${n === 1 ? "1 expense" : `${n} expenses`}, and ${formatNPR(trip.total)} goes back to your banks. You can't undo this.`
+          contents.length === 0
+            ? "It has no banks or expenses, so nothing else changes."
+            : `This also permanently deletes its ${contents.join(" and ")}. Your main tracker’s banks don’t change.`
         }
         confirmLabel="Remove trip"
         doneMessage={`Removed ${trip.name}`}

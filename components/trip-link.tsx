@@ -59,7 +59,7 @@ export function TripLink({ trip }: { trip: Trip }) {
         open={open}
         onOpenChange={setOpen}
         title={link ? "Edit link" : "Link to main tracker"}
-        description={`${trip.name} appears there as one expense. Its details stay here.`}
+        description={`${trip.name} appears there as one expense. Its details and banks stay here.`}
       >
         <LinkForm trip={trip} onDone={() => setOpen(false)} />
       </ResponsiveDialog>

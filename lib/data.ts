@@ -7,6 +7,8 @@ import type { Filters } from "./validation";
 
 export type Bank = {
   id: number;
+  /** The trip it belongs to, or null for the main tracker. */
+  tripId: number | null;
   name: string;
   initialBalance: number;
   spent: number;
@@ -50,10 +52,10 @@ export type LinkedTrip = {
 
 export type TrackerDay = { date: string; total: number; trips: LinkedTrip[]; expenses: Expense[] };
 
-/** Balances count every expense paid from the bank, in any tracker, linked or not. */
-export const getBanks = cache(async (userId: number): Promise<Bank[]> => {
+/** Banks of every tracker. */
+export const getAllBanks = cache(async (userId: number): Promise<Bank[]> => {
   const rows = await db()`
-    SELECT b.id, b.name, b.initial_balance,
+    SELECT b.id, b.trip_id, b.name, b.initial_balance,
       COALESCE(SUM(e.amount), 0) AS spent,
       b.initial_balance - COALESCE(SUM(e.amount), 0) AS remaining,
       COUNT(e.id)::int AS expense_count
@@ -63,6 +65,7 @@ export const getBanks = cache(async (userId: number): Promise<Bank[]> => {
     ORDER BY b.id`;
   return rows.map((r) => ({
     id: r.id,
+    tripId: r.trip_id,
     name: r.name,
     initialBalance: Number(r.initial_balance),
     spent: Number(r.spent),
@@ -70,6 +73,11 @@ export const getBanks = cache(async (userId: number): Promise<Bank[]> => {
     expenseCount: r.expense_count,
   }));
 });
+
+/** One tracker's banks. Trips never share banks with the main tracker or each other. */
+export async function getBanks(userId: number, tripId: number | null): Promise<Bank[]> {
+  return (await getAllBanks(userId)).filter((bank) => bank.tripId === tripId);
+}
 
 /** Most recently used first; new trips with no expenses lead the list. */
 export const getTrips = cache(async (userId: number): Promise<Trip[]> => {

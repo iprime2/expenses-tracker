@@ -6,15 +6,21 @@ import { BankForm } from "@/components/bank-form";
 import { ResponsiveDialog } from "@/components/responsive-dialog";
 import { Button } from "@/components/ui/button";
 
-export function AddBankButton({ variant = "default" }: { variant?: "default" | "secondary" }) {
+type Props = {
+  /** The trip the bank is for. Leave out for the main tracker. */
+  trip?: { id: number; name: string };
+  variant?: "default" | "secondary";
+};
+
+export function AddBankButton({ trip, variant = "default" }: Props) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <Button size="lg" variant={variant} onClick={() => setOpen(true)}>
         <Plus /> Add bank
       </Button>
-      <ResponsiveDialog open={open} onOpenChange={setOpen} title="Add bank">
-        <BankForm onDone={() => setOpen(false)} />
+      <ResponsiveDialog open={open} onOpenChange={setOpen} title={trip ? `Add bank to ${trip.name}` : "Add bank"}>
+        <BankForm tripId={trip?.id} onDone={() => setOpen(false)} />
       </ResponsiveDialog>
     </>
   );

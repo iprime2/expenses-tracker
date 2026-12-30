@@ -27,6 +27,8 @@ CREATE TABLE IF NOT EXISTS trips (
 CREATE TABLE IF NOT EXISTS banks (
   id SERIAL PRIMARY KEY,
   user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  -- The tracker it belongs to. NULL means the main one. Never changes.
+  trip_id INT REFERENCES trips(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   initial_balance NUMERIC(12,2) NOT NULL CHECK (initial_balance >= 0),
   created_at TIMESTAMP DEFAULT NOW()
@@ -38,7 +40,7 @@ CREATE TABLE IF NOT EXISTS expenses (
   id SERIAL PRIMARY KEY,
   user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   bank_id INT NOT NULL REFERENCES banks(id) ON DELETE CASCADE,
-  -- The tracker it belongs to. NULL means the main one.
+  -- The tracker it belongs to, always the same as its bank's. NULL means the main one.
   trip_id INT REFERENCES trips(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   amount NUMERIC(12,2) NOT NULL CHECK (amount > 0),
@@ -53,7 +55,11 @@ CREATE INDEX IF NOT EXISTS expenses_bank_idx ON expenses (bank_id);
 
 CREATE INDEX IF NOT EXISTS expenses_trip_idx ON expenses (trip_id);
 
--- Brings databases created before trips could be linked up to date.
+-- Brings older databases up to date: trips that can be linked and have their own banks.
+ALTER TABLE banks ADD COLUMN IF NOT EXISTS trip_id INT REFERENCES trips(id) ON DELETE CASCADE;
+
+CREATE INDEX IF NOT EXISTS banks_trip_idx ON banks (trip_id);
+
 ALTER TABLE trips ADD COLUMN IF NOT EXISTS linked_date DATE;
 
 ALTER TABLE trips ADD COLUMN IF NOT EXISTS linked_type TEXT;

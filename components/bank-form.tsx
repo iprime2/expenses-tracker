@@ -8,13 +8,21 @@ import { Input } from "@/components/ui/input";
 import { useSubmit } from "@/hooks/use-submit";
 import type { Bank } from "@/lib/data";
 
-type Props = { bank?: Pick<Bank, "id" | "name" | "initialBalance">; onDone?: () => void };
+type Props = {
+  bank?: Pick<Bank, "id" | "name" | "initialBalance">;
+  /** Where a new bank goes: a trip, or null for the main tracker. */
+  tripId?: number | null;
+  onDone?: () => void;
+};
 
-export function BankForm({ bank, onDone }: Props) {
-  const { error, pending, onSubmit } = useSubmit(bank ? updateBank.bind(null, bank.id) : addBank, (form) => {
-    toast.success(bank ? "Bank saved" : `Added ${new FormData(form).get("name")}`);
-    onDone?.();
-  });
+export function BankForm({ bank, tripId = null, onDone }: Props) {
+  const { error, pending, onSubmit } = useSubmit(
+    bank ? updateBank.bind(null, bank.id) : addBank.bind(null, tripId),
+    (form) => {
+      toast.success(bank ? "Bank saved" : `Added ${new FormData(form).get("name")}`);
+      onDone?.();
+    },
+  );
 
   return (
     <form onSubmit={onSubmit} className="grid gap-5">

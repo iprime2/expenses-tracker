@@ -15,11 +15,9 @@ import { formatNPR, todayInNepal } from "@/lib/format";
 
 type Option = { id: number; name: string };
 type Props = {
+  /** Banks of the tracker the expense belongs to. */
   banks: Option[];
-  trips: Option[];
   expense?: Expense;
-  /** Trip to preselect for a new expense. */
-  tripId?: number;
   onDone: () => void;
 };
 
@@ -37,7 +35,7 @@ function lastBank(banks: Option[]): number | undefined {
 const control = "h-11 text-base md:text-base";
 
 // Only ever rendered in the browser, inside an open dialog.
-export function ExpenseForm({ banks, trips, expense, tripId, onDone }: Props) {
+export function ExpenseForm({ banks, expense, onDone }: Props) {
   const [defaultBank] = useState(() => expense?.bankId ?? lastBank(banks) ?? banks[0]?.id);
   const { error, pending, onSubmit } = useSubmit(
     expense ? updateExpense.bind(null, expense.id) : addExpense,
@@ -133,22 +131,6 @@ export function ExpenseForm({ banks, trips, expense, tripId, onDone }: Props) {
             required
             className={control}
           />
-        </Field>
-        <Field className="col-span-2">
-          <FieldLabel htmlFor="tripId">Tracker</FieldLabel>
-          <NativeSelect
-            id="tripId"
-            name="tripId"
-            defaultValue={(expense ? expense.tripId : tripId) ?? ""}
-            className={control}
-          >
-            <NativeSelectOption value="">Main tracker</NativeSelectOption>
-            {trips.map((trip) => (
-              <NativeSelectOption key={trip.id} value={trip.id}>
-                {trip.name}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
         </Field>
       </div>
 

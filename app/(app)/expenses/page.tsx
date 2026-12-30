@@ -18,13 +18,13 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
   const params = await searchParams;
   const filters = parseFilters(params);
   const [banks, months, result] = await Promise.all([
-    getBanks(user.id),
+    getBanks(user.id, null),
     getMonths(user.id),
     getTrackerDays(user.id, null, filters, parseLimit(params.limit)),
   ]);
   const filtered = Object.values(filters).some((value) => value !== null);
 
-  if (banks.length === 0 || months.length === 0) {
+  if (months.length === 0) {
     return (
       <>
         <h1 className="mb-6 text-xl font-semibold">Expenses</h1>

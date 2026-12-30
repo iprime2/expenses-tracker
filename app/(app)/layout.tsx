@@ -1,16 +1,16 @@
 import { AccountMenu, SideNav, TabBar } from "@/components/app-nav";
 import { ExpenseDialogProvider } from "@/components/expense-dialog";
-import { getBanks, getTrips } from "@/lib/data";
+import { getAllBanks, getTrips } from "@/lib/data";
 import { requireUnlockedUser } from "@/lib/session";
 
 // Layouts don't re-run on every navigation, so each page checks access itself as well.
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUnlockedUser();
-  const [banks, trips] = await Promise.all([getBanks(user.id), getTrips(user.id)]);
+  const [banks, trips] = await Promise.all([getAllBanks(user.id), getTrips(user.id)]);
 
   return (
     <ExpenseDialogProvider
-      banks={banks.map(({ id, name }) => ({ id, name }))}
+      banks={banks.map(({ id, name, tripId }) => ({ id, name, tripId }))}
       trips={trips.map(({ id, name, slug }) => ({ id, name, slug }))}
     >
       <div className="mx-auto flex max-w-6xl">

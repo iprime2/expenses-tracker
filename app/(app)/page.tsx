@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
+import { AddBankButton } from "@/components/add-bank-button";
 import { AddExpenseButton } from "@/components/add-expense-button";
 import { BankCard } from "@/components/bank-card";
 import { Passbook } from "@/components/passbook";
@@ -30,13 +31,14 @@ export default async function OverviewPage({ searchParams }: PageProps<"/">) {
   const previousEnd = isCurrent ? addDays(sameDay, 1) : previousRange.to;
 
   const [banks, types, dayTotals, previousTotal, recent] = await Promise.all([
-    getBanks(user.id),
+    getBanks(user.id, null),
     getTypeTotals(user.id, { tripId: null, ...range }),
     getDayTotals(user.id, { tripId: null, ...range }),
     getTotal(user.id, previousRange.from, previousEnd),
     getTrackerDays(user.id, null, { month }, RECENT),
   ]);
-  if (banks.length === 0) {
+  // A linked trip can be in the main tracker before it has a bank of its own.
+  if (banks.length === 0 && recent.count === 0 && previousTotal === 0) {
     return (
       <>
         <h1 className="mb-6 text-xl font-semibold">Overview</h1>
@@ -102,6 +104,7 @@ export default async function OverviewPage({ searchParams }: PageProps<"/">) {
             <h2 id="banks" className="mb-3 text-lg font-semibold">
               Banks
             </h2>
+            {banks.length === 0 && <AddBankButton variant="secondary" />}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
               {banks.map((bank) => (
                 <BankCard key={bank.id} bank={bank} />

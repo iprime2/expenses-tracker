@@ -71,10 +71,10 @@ describe("slugify", () => {
 });
 
 describe("validation", () => {
-  const expense = { tripId: "1", name: " Momo ", amount: "250.50", bankId: "2", type: "Food", date: "2026-12-29" };
+  const expense = { name: " Momo ", amount: "250.50", bankId: "2", type: "Food", date: "2026-12-29" };
 
   it("accepts a valid expense and keeps the exact amount", () => {
-    expect(expenseSchema.parse(expense)).toEqual({ ...expense, tripId: 1, bankId: 2, name: "Momo" });
+    expect(expenseSchema.parse(expense)).toEqual({ ...expense, bankId: 2, name: "Momo" });
   });
 
   it.each([
@@ -100,11 +100,6 @@ describe("validation", () => {
     expect(tripLinkSchema.parse({ type: "Travel", date: "2026-12-29" })).toEqual({ type: "Travel", date: "2026-12-29" });
     expect(tripLinkSchema.safeParse({ type: "Nope", date: "2026-12-29" }).success).toBe(false);
     expect(tripLinkSchema.safeParse({ type: "Travel", date: "" }).success).toBe(false);
-  });
-
-  it("treats an empty trip as the main tracker", () => {
-    expect(expenseSchema.parse({ ...expense, tripId: "" }).tripId).toBeNull();
-    expect(expenseSchema.safeParse({ ...expense, tripId: "x" }).success).toBe(false);
   });
 
   it("requires exactly four digits for a PIN", () => {

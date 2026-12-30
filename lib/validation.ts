@@ -38,8 +38,6 @@ export const expenseSchema = z.object({
   type,
   bankId: z.coerce.number("Choose a bank").int().positive("Choose a bank").max(MAX_ID),
   date,
-  // The form sends "" for the main tracker.
-  tripId: z.literal("").transform(() => null).or(idSchema),
 });
 
 export type Filters = {
