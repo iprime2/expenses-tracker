@@ -56,7 +56,7 @@ export function ExpenseForm({ banks, expense, onDone }: Props) {
   );
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-5">
+    <form onSubmit={onSubmit} className="grid gap-4">
       <AmountField
         name="amount"
         label="Amount"
@@ -80,11 +80,11 @@ export function ExpenseForm({ banks, expense, onDone }: Props) {
 
       <fieldset>
         <legend className="mb-2 text-sm font-medium">Type</legend>
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-4 gap-1.5">
           {EXPENSE_TYPES.map((type) => (
             <label
               key={type}
-              className="flex cursor-pointer flex-col items-center gap-1 rounded-md border border-border py-2 text-sm text-muted-foreground transition-colors hover:text-foreground has-checked:border-primary has-checked:bg-primary/10 has-checked:text-foreground has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
+              className="flex cursor-pointer flex-col items-center gap-0.5 rounded-md border border-border py-1.5 text-[13px] sm:text-sm text-muted-foreground transition-colors hover:text-foreground has-checked:border-primary has-checked:bg-primary/10 has-checked:text-foreground has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
             >
               <input
                 type="radio"

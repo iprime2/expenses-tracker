@@ -1,11 +1,21 @@
+// In the order the form shows them, four to a row. Expenses store the name, so renaming or
+// removing one needs a migration. Keep names short enough for a quarter of a phone's width.
 export const EXPENSE_TYPES = [
   "Food",
+  "Groceries",
   "Travel",
+  "Stay",
   "Shopping",
+  "Electronics",
+  "Fun",
+  "Gifts",
   "Bills",
+  "Rent",
   "Recharge",
-  "Health",
   "EMI/Loan",
+  "Health",
+  "Grooming",
+  "Education",
   "Misc",
 ] as const;
 
