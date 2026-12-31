@@ -12,6 +12,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useSubmit } from "@/hooks/use-submit";
 import type { Trip } from "@/lib/data";
+import { focusOnMount } from "@/lib/keyboard";
 
 function TripForm({ trip, onDone }: { trip?: Pick<Trip, "id" | "name">; onDone?: () => void }) {
   // Adding a trip goes straight to its page, so only a rename reaches the callback.
@@ -31,7 +32,7 @@ function TripForm({ trip, onDone }: { trip?: Pick<Trip, "id" | "name">; onDone?:
           required
           maxLength={60}
           autoComplete="off"
-          autoFocus
+          ref={focusOnMount}
           className="h-11 text-base md:text-base"
         />
       </Field>

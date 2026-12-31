@@ -51,8 +51,10 @@ export function ResponsiveDialog({ open, onOpenChange, title, description, child
     );
   }
   return (
-    <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="bg-card data-[vaul-drawer-direction=bottom]:max-h-[94dvh]" {...content}>
+    // The drawer follows the keyboard itself: vaul measures while the drawer is still sliding in, which on an
+    // iPhone squashed it to a strip.
+    <Drawer open={open} onOpenChange={onOpenChange} repositionInputs={false}>
+      <DrawerContent className="bg-card" {...content}>
         <DrawerHeader className="relative px-14 pb-2">
           <DrawerTitle>{title}</DrawerTitle>
           {description && <DrawerDescription>{description}</DrawerDescription>}
@@ -62,7 +64,13 @@ export function ResponsiveDialog({ open, onOpenChange, title, description, child
             </Button>
           </DrawerClose>
         </DrawerHeader>
-        <div className="overflow-x-hidden overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">{children}</div>
+        {/* Scrolling the form never drags the drawer shut. The top of the drawer still does. */}
+        <div
+          data-vaul-no-drag
+          className="overflow-x-hidden overflow-y-auto overscroll-contain px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+        >
+          {children}
+        </div>
       </DrawerContent>
     </Drawer>
   );
