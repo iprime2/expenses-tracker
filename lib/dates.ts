@@ -23,6 +23,7 @@ const format = (date: string, options: Intl.DateTimeFormatOptions) =>
   toDate(date).toLocaleDateString("en-GB", { timeZone: "UTC", ...options });
 
 export const monthLabel = (month: string) => format(`${month}-01`, { month: "long", year: "numeric" });
+export const shortMonthLabel = (month: string) => format(`${month}-01`, { month: "short", year: "numeric" });
 export const monthName = (month: string) => format(`${month}-01`, { month: "long" });
 export const dateLabel = (date: string) => format(date, { day: "numeric", month: "short", year: "numeric" });
 /** Adds the year only when it isn't `year`. */

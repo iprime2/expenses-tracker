@@ -15,6 +15,7 @@
   --popover-foreground: #eef4ec;
   --primary: #f4b740;
   --primary-foreground: #1d1503;
+  --primary-pressed: #dfa22e;
   --secondary: #223a32;
   --secondary-foreground: #eef4ec;
   --muted: #223a32;
@@ -22,14 +23,16 @@
   --accent: #294439;
   --accent-foreground: #eef4ec;
   --destructive: #ff9384;
+  /* The part of a bar past its limit. A fill only, never text. */
+  --over: #f9705f;
   --border: #2c463c;
-  --input: #577568;
+  --input: #608072;
   --ring: #f4b740;
   /* How much a calendar day cost, from nothing to the most. The last two need dark text. */
   --heat-0: #1f362e;
-  --heat-1: #40381a;
-  --heat-2: #6e5520;
-  --heat-3: #a87c2a;
+  --heat-1: #5d4b1a;
+  --heat-2: #82641b;
+  --heat-3: #b98c25;
   --heat-4: #f4b740;
   /* Badge colours. Light enough to be text on a tint of themselves. */
   --tone-orange: #f6a26b;
@@ -56,6 +59,7 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-pressed: var(--primary-pressed);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -63,6 +67,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-over: var(--over);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -71,11 +76,45 @@
   --color-heat-2: var(--heat-2);
   --color-heat-3: var(--heat-3);
   --color-heat-4: var(--heat-4);
+  --animate-stamp: stamp 600ms ease-out;
+  --animate-new-line: new-line 700ms ease-out;
+}
+
+/* A day of the calendar whose total just changed. */
+@keyframes stamp {
+  from {
+    box-shadow: 0 0 0 2px var(--background), 0 0 0 2px var(--primary);
+  }
+  45% {
+    scale: 1.08;
+    box-shadow: 0 0 0 2px var(--background), 0 0 0 5px var(--primary);
+  }
+  to {
+    box-shadow: 0 0 0 2px var(--background), 0 0 0 5px transparent;
+  }
+}
+
+/* A line that was not in the list a moment ago. */
+@keyframes new-line {
+  from {
+    background-color: var(--accent);
+  }
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  a,
+  button,
+  select,
+  label,
+  summary,
+  [role="button"] {
+    touch-action: manipulation;
   }
   body {
     @apply bg-background text-foreground;
@@ -83,15 +122,32 @@
   button:not(:disabled) {
     cursor: pointer;
   }
+  /* iPhones centre a native date. */
+  ::-webkit-date-and-time-value {
+    text-align: left;
+  }
 }
 
 /* The one loud element on each page. Condensed so large sums still fit a phone. */
 @utility figure {
-  font-size: clamp(2.75rem, 12vw, 4rem);
+  font-size: clamp(3rem, 15vw, 4.5rem);
   font-stretch: 82%;
   font-weight: 600;
   line-height: 1;
   letter-spacing: -0.01em;
+}
+
+/* A ruled row that reaches both edges of the screen, with its content on the page's gutter. */
+@utility bleed {
+  width: calc(100% + 2rem);
+  margin-inline: -1rem;
+  padding-inline: 1rem;
+}
+
+/* Held down for longer, these should not offer to copy a link or select text. */
+@utility chrome {
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
+import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AddBankButton } from "@/components/add-bank-button";
 import { AddExpenseButton } from "@/components/add-expense-button";
 import { BankCard } from "@/components/bank-card";
 import { ExpenseFilters } from "@/components/expense-filters";
+import { LinkIcon } from "@/components/link-icon";
 import { MoneyLeft } from "@/components/overview-cards";
+import { PageHeader, pageTitle } from "@/components/page-header";
 import { Passbook } from "@/components/passbook";
+import { SectionHeading } from "@/components/section";
 import { ShowMore } from "@/components/show-more";
 import { TripCalendar } from "@/components/spending-calendar";
 import { SpendingStrip } from "@/components/spending-strip";
@@ -20,6 +24,7 @@ import { getBanks, getDayTotals, getTrackerDays, getTrips, getTypeTotals } from 
 import { calendarDays, dayLabel, daysBetween, monthBars, rangeLabel, wholeWeeks } from "@/lib/dates";
 import { todayInNepal } from "@/lib/format";
 import { requireUnlockedUser } from "@/lib/session";
+import { cn } from "@/lib/utils";
 import { parseDay, parseFilters, parseLimit } from "@/lib/validation";
 
 export const metadata: Metadata = { title: "Trip" };
@@ -38,11 +43,12 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
   const { bankId, type } = parseFilters(query);
   const day = parseDay(query.day);
   const filters = { bankId, type, month: null, query: null };
+  const limit = parseLimit(query.limit);
   const [banks, types, dayTotals, result] = await Promise.all([
     getBanks(user.id, trip.id),
     getTypeTotals(user.id, { tripId: trip.id }),
     getDayTotals(user.id, { tripId: trip.id }),
-    getTrackerDays(user.id, trip.id, { ...filters, day }, parseLimit(query.limit)),
+    getTrackerDays(user.id, trip.id, { ...filters, day }, limit),
   ]);
   const path = `/trips/${trip.slug}`;
   const { firstDate, lastDate } = trip;
@@ -52,16 +58,27 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
   return (
     <div className="space-y-8">
       <section aria-label="Trip summary">
-        <div className="flex items-center justify-between gap-2">
-          <h1 className="truncate text-lg">{trip.name}</h1>
+        {/* The sidebar has the way back on wider screens. */}
+        <PageHeader className="md:hidden">
+          <Button asChild variant="ghost" className="-ml-3 h-11 gap-0 pr-3 pl-1 text-[15px] text-muted-foreground has-[>svg]:pr-3 has-[>svg]:pl-1">
+            <Link href="/trips">
+              <LinkIcon>
+                <ChevronLeft className="size-5.5" />
+              </LinkIcon>
+              Trips
+            </Link>
+          </Button>
+        </PageHeader>
+        <div className="-mr-3 flex items-start justify-between gap-2 md:mr-0">
+          <h1 className={cn(pageTitle, "line-clamp-2 py-2 wrap-anywhere")}>{trip.name}</h1>
           <TripMenu trip={trip} bankCount={banks.length} />
         </div>
-        <p className="mt-2">
-          <span className="figure">{money(trip.total)}</span> <span className="text-muted-foreground">spent</span>
+        <p className="mt-1">
+          <span className="figure">{money(trip.total)}</span> <span className="ml-1 text-muted-foreground">spent</span>
         </p>
         {firstDate && lastDate && weeks && (
           <>
-            <p className="mt-2 text-muted-foreground">
+            <p className="mt-1.5 text-[15px] leading-5 text-muted-foreground">
               {rangeLabel(firstDate, lastDate)}
               {days > 1 && `, about ${money(trip.total / days, { whole: true })} per spending day`}
             </p>
@@ -90,11 +107,9 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
             <MoneyLeft banks={banks} href="#banks" />
           </div>
           <section aria-labelledby="expenses">
-            <h2 id="expenses" className="mb-3 scroll-mt-4 text-lg font-semibold">
-              Expenses
-            </h2>
+            <SectionHeading id="expenses" title="Expenses" />
             {trip.expenseCount === 0 ? (
-              <div className="rounded-lg border p-6">
+              <div className="mt-1.5 rounded-xl border p-6">
                 <p className="mb-4 text-muted-foreground">
                   Expenses you add from this page are saved to {trip.name}.
                 </p>
@@ -102,24 +117,27 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
               </div>
             ) : (
               <>
-                <ExpenseFilters filters={filters} banks={banks} day={day} />
+                <div className="pt-1.5 pb-2 lg:pb-4">
+                  <ExpenseFilters filters={filters} banks={banks} day={day} />
+                </div>
                 {(bankId || type || day) && (
-                  <p className="mt-3 flex flex-wrap items-center justify-between gap-x-4 text-sm text-muted-foreground tabular-nums">
-                    <span>
-                      {money(result.total)} in {result.count} matching{day && ` on ${dayLabel(day)}`}
-                    </span>
-                    <Button asChild variant="link" className="px-0">
+                  <div className="-mt-2 flex min-h-11 items-center justify-between gap-4">
+                    <p className="text-muted-foreground tabular-nums">
+                      <span className="font-semibold text-foreground">{money(result.total)}</span> in {result.count} matching
+                      {day && ` on ${dayLabel(day)}`}
+                    </p>
+                    <Button asChild variant="quiet" className="h-11 px-0">
                       <Link href={path} scroll={false}>
                         Show all
                       </Link>
                     </Button>
-                  </p>
+                  </div>
                 )}
-                <div className="mt-4">
+                <div>
                   {result.count > 0 ? (
-                    <Passbook days={result.days} />
+                    <Passbook days={result.days} query={[filters, day, limit]} />
                   ) : (
-                    <p className="rounded-lg border p-6 text-muted-foreground">No expenses match these filters.</p>
+                    <p className="mt-2 rounded-xl border p-6 text-muted-foreground">No expenses match these filters.</p>
                   )}
                   <ShowMore path={path} params={query} shown={result.shown} count={result.count} />
                 </div>
@@ -128,12 +146,9 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
           </section>
           <div className="space-y-8">
             <section aria-labelledby="banks">
-              <div className="mb-3 flex items-center justify-between gap-4">
-                <h2 id="banks" className="scroll-mt-4 text-lg font-semibold">
-                  Trip banks
-                </h2>
-                <AddBankButton trip={trip} variant="secondary" />
-              </div>
+              <SectionHeading id="banks" title="Trip banks">
+                <AddBankButton trip={trip} variant="secondary" className="-mt-2" />
+              </SectionHeading>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
                 {banks.map((bank) => (
                   <BankCard key={bank.id} bank={bank} banks={banks} />

@@ -1,9 +1,13 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
+import { columns } from "@/components/columns";
 import { LinkIcon } from "@/components/link-icon";
 import { MonthlyLimit } from "@/components/monthly-limit";
 import { MoneyLeft, TripCard } from "@/components/overview-cards";
-import { DayLines } from "@/components/passbook";
+import { NewLines } from "@/components/new-lines";
+import { PageHeader } from "@/components/page-header";
+import { dayLines } from "@/components/passbook";
+import { NavRow } from "@/components/section";
 import { MonthCalendar } from "@/components/spending-calendar";
 import { StartHere } from "@/components/start-here";
 import { TypeLimits } from "@/components/type-limits";
@@ -21,9 +25,11 @@ import {
   monthName,
   monthRange,
   shiftMonth,
+  shortMonthLabel,
 } from "@/lib/dates";
 import { todayInNepal } from "@/lib/format";
 import { requireUnlockedUser } from "@/lib/session";
+import { cn } from "@/lib/utils";
 import { parseMonth } from "@/lib/validation";
 
 // Far more than one person adds in a month. The calendar needs every line, not a page of them.
@@ -67,10 +73,12 @@ export default async function OverviewPage({ searchParams }: PageProps<"/">) {
 
   if (banks.length === 0 && items.count === 0 && !trips.some((t) => t.link)) {
     return (
-      <div className="space-y-6">
-        <h1 className="text-xl font-semibold">Overview</h1>
-        {tripCard}
-        <StartHere />
+      <div>
+        <PageHeader title="Overview" />
+        <div className="space-y-6">
+          {tripCard}
+          <StartHere />
+        </div>
       </div>
     );
   }
@@ -106,68 +114,80 @@ export default async function OverviewPage({ searchParams }: PageProps<"/">) {
   const sentence = summary();
 
   return (
-    <div className="space-y-8">
-      <div className="grid grid-cols-1 items-end gap-8 lg:grid-cols-2">
-        <section aria-label="Month summary">
-          <div className="-ml-2 flex items-center">
-            <MonthLink month={previous} label="Previous month" icon={<ChevronLeft />} />
-            <h1 className="min-w-36 text-center text-lg">{monthLabel(month)}</h1>
-            {!isCurrent && <MonthLink month={shiftMonth(month, 1)} label="Next month" icon={<ChevronRight />} />}
-          </div>
-          <p className="mt-3">
-            <span className="figure">{money(items.total)}</span> <span className="text-muted-foreground">spent</span>
-          </p>
-          {sentence && <p className="mt-2 text-muted-foreground">{sentence}</p>}
-        </section>
-        {/* Nothing here for an earlier month without a limit. */}
-        <div className="empty:hidden">
-          <MonthlyLimit limit={limit} spent={items.total} month={month} today={today} />
-        </div>
-      </div>
+    <div className="flow-root">
+      <NewLines key={month} ids={items.days.flatMap((day) => day.expenses.map(({ id }) => id))}>
+        <MonthCalendar
+          key={month}
+          days={calendarDays(items.days, range.from, range.to)}
+          today={today}
+          initial={isCurrent ? today : (items.days[0]?.date ?? range.from)}
+          lines={Object.fromEntries(items.days.map((day) => [day.date, dayLines(day)]))}
+          summary={
+            <>
+              {/* The short month where the arrows and the controls at the right leave no room for the long one. */}
+              <PageHeader className="chrome -ml-3 justify-start gap-0 md:mb-1">
+                <MonthLink month={previous} label="Previous month" icon={<ChevronLeft className="size-5.5" />} />
+                <h1 className="text-xl leading-none font-semibold whitespace-nowrap [font-stretch:92%]">
+                  <span className={isCurrent ? "max-[374px]:hidden" : "max-[429px]:hidden"}>{monthLabel(month)}</span>
+                  <span
+                    className={isCurrent ? "min-[375px]:hidden" : "max-[359px]:text-base max-[359px]:[font-stretch:75%] min-[430px]:hidden"}
+                  >
+                    {shortMonthLabel(month)}
+                  </span>
+                </h1>
+                {!isCurrent && <MonthLink month={shiftMonth(month, 1)} label="Next month" icon={<ChevronRight className="size-5.5" />} />}
+              </PageHeader>
+              {/* On a narrow phone the figures get 4 px more on each side. */}
+              <div className="pt-1 max-[359px]:-mx-1">
+                <section aria-label="Month summary">
+                  <p>
+                    <span className="figure">{money(items.total)}</span> <span className="ml-1 text-muted-foreground">spent</span>
+                  </p>
+                  {sentence && <p className="mt-1.5 text-[15px] leading-5 text-muted-foreground">{sentence}</p>}
+                </section>
+                {/* Nothing here for an earlier month without a limit. */}
+                <MonthlyLimit limit={limit} spent={items.total} month={month} today={today} />
+              </div>
+            </>
+          }
+        >
+          {/* These are today's balances, so they would mislead next to an earlier month. */}
+          {isCurrent && (
+            <div className="mt-8">
+              <MoneyLeft banks={banks} />
+            </div>
+          )}
+        </MonthCalendar>
+      </NewLines>
 
-      <MonthCalendar
-        key={month}
-        days={calendarDays(items.days, range.from, range.to)}
-        today={today}
-        initial={isCurrent ? today : (items.days[0]?.date ?? range.from)}
-        lines={Object.fromEntries(items.days.map((day) => [day.date, <DayLines key={day.date} day={day} />]))}
-      />
-
-      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2">
+      <div className={columns.types}>
         {types.length > 0 && (
-          <div>
+          <>
             <TypeBreakdown
               totals={types}
               changes={changes ?? undefined}
+              comparedWith={monthName(previous)}
               hrefFor={(type) => `/expenses?${new URLSearchParams({ month, type })}`}
             />
-            <Button asChild variant="link" className="mt-2 px-0">
-              <Link href={`/expenses?month=${month}`}>
-                See {items.count === 1 ? "the expense" : `all ${items.count} expenses`} in {monthName(month)}
-              </Link>
-            </Button>
-          </div>
-        )}
-        {(isCurrent || typeLimits.length > 0) && (
-          <div className="space-y-8">
-            <TypeLimits limits={typeLimits} spent={byType} month={month} today={today} />
-            {/* These are today's balances, so they would mislead next to an earlier month. */}
-            {isCurrent && (
-              <div className="space-y-4">
-                <MoneyLeft banks={banks} />
-                {tripCard}
-              </div>
-            )}
-          </div>
+            <NavRow href={`/expenses?month=${month}`}>
+              See {items.count === 1 ? "the expense" : `all ${items.count} expenses`} in {monthName(month)}
+            </NavRow>
+          </>
         )}
       </div>
+      {(isCurrent || typeLimits.length > 0) && (
+        <div className={cn("space-y-8", columns.limits)}>
+          <TypeLimits limits={typeLimits} spent={byType} month={month} today={today} />
+          {isCurrent && tripCard}
+        </div>
+      )}
     </div>
   );
 }
 
 function MonthLink({ month, label, icon }: { month: string; label: string; icon: React.ReactNode }) {
   return (
-    <Button asChild variant="ghost" size="icon-lg" className="text-muted-foreground">
+    <Button asChild variant="ghost" size="icon-lg" className="size-11 text-muted-foreground">
       <Link href={`/?month=${month}`} aria-label={label} scroll={false}>
         <LinkIcon>{icon}</LinkIcon>
       </Link>

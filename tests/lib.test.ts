@@ -9,7 +9,7 @@ import {
   weekday,
   wholeWeeks,
 } from "@/lib/dates";
-import { formatMoney, formatShort, fromNPR, todayInNepal, toNPR } from "@/lib/format";
+import { formatMoney, formatShort, fromNPR, maskedMoney, shorten, todayInNepal, toNPR } from "@/lib/format";
 import { limitStatus } from "@/lib/limit";
 import { slugify } from "@/lib/slug";
 import {
@@ -30,6 +30,16 @@ describe("format", () => {
     expect(formatMoney(150000, "NPR")).toBe("Rs 1,50,000");
     expect(formatMoney(99.5, "NPR")).toBe("Rs 99.50");
     expect(formatMoney(-1200, "NPR")).toBe("-Rs 1,200");
+  });
+
+  it("cuts only long names", () => {
+    expect(shorten("Second-hand Royal Enfield from Balkhu")).toBe("Second-hand Royal Enfield fr…");
+    expect(shorten("x".repeat(28))).toBe("x".repeat(28));
+  });
+
+  it("masks every amount the same way", () => {
+    expect(maskedMoney("NPR")).toBe("Rs ****");
+    expect(maskedMoney("INR")).toBe("₹****");
   });
 
   it("shows NPR amounts in INR at the fixed rate", () => {

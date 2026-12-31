@@ -3,6 +3,7 @@
 import { toast } from "sonner";
 import { addBank, updateBank } from "@/app/actions";
 import { AmountField } from "@/components/amount-field";
+import { SheetBody, sheetField, SheetFooter } from "@/components/responsive-dialog";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -27,31 +28,35 @@ export function BankForm({ bank, tripId = null, onDone }: Props) {
   );
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-5">
-      <Field>
-        <FieldLabel htmlFor="bank-name">Bank name</FieldLabel>
-        <Input
-          id="bank-name"
-          name="name"
-          defaultValue={bank?.name}
-          required
-          maxLength={60}
-          autoComplete="off"
-          ref={focusOnMount}
-          className="h-11 text-base md:text-base"
+    <form onSubmit={onSubmit} className="contents">
+      <SheetBody className="grid gap-5">
+        <Field>
+          <FieldLabel htmlFor="bank-name">Bank name</FieldLabel>
+          <Input
+            id="bank-name"
+            name="name"
+            defaultValue={bank?.name}
+            required
+            maxLength={60}
+            autoComplete="off"
+            ref={focusOnMount}
+            className={sheetField}
+          />
+          <FieldDescription>A bank, a wallet like eSewa, or just &ldquo;Cash&rdquo;.</FieldDescription>
+        </Field>
+        <AmountField
+          name="initialBalance"
+          label="Initial balance"
+          initial={bank && { npr: bank.initialBalance, currency: bank.currency }}
+          min="0"
         />
-        <FieldDescription>A bank, a wallet like eSewa, or just &ldquo;Cash&rdquo;.</FieldDescription>
-      </Field>
-      <AmountField
-        name="initialBalance"
-        label="Initial balance"
-        initial={bank && { npr: bank.initialBalance, currency: bank.currency }}
-        min="0"
-      />
-      {error && <FieldError>{error}</FieldError>}
-      <Button size="lg" className="h-11 text-base" disabled={pending}>
-        {pending ? "Saving…" : bank ? "Save bank" : "Add bank"}
-      </Button>
+        {error && <FieldError>{error}</FieldError>}
+      </SheetBody>
+      <SheetFooter>
+        <Button size="sheet" disabled={pending}>
+          {pending ? "Saving…" : bank ? "Save bank" : "Add bank"}
+        </Button>
+      </SheetFooter>
     </form>
   );
 }

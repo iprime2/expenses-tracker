@@ -24,10 +24,12 @@ type Props = {
   confirmLabel: string;
   doneMessage: string;
   action: () => Promise<ActionResult>;
+  /** Only when it worked. */
+  onDone?: () => void;
 };
 
 export function ConfirmDialog(props: Props) {
-  const { open, onOpenChange, title, description, confirmLabel, doneMessage, action } = props;
+  const { open, onOpenChange, title, description, confirmLabel, doneMessage, action, onDone } = props;
   const [pending, startTransition] = useTransition();
   const returnFocus = useReturnFocus(open);
 
@@ -37,12 +39,17 @@ export function ConfirmDialog(props: Props) {
       if (result.error) toast.error(result.error);
       else toast.success(doneMessage);
       onOpenChange(false);
+      if (!result.error) onDone?.();
     });
   }
 
   return (
     <AlertDialog open={open} onOpenChange={(next) => !pending && onOpenChange(next)}>
-      <AlertDialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto bg-card" onCloseAutoFocus={returnFocus}>
+      <AlertDialogContent
+        // At the bottom on a phone, by the thumb and the button that opened it.
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto bg-card max-md:top-auto max-md:bottom-[max(0.75rem,env(safe-area-inset-bottom))] max-md:translate-y-0"
+        onCloseAutoFocus={returnFocus}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle className="wrap-anywhere">{title}</AlertDialogTitle>
           <AlertDialogDescription className="wrap-anywhere">{description}</AlertDialogDescription>

@@ -4,7 +4,7 @@ import { Link2 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { linkTrip, unlinkTrip } from "@/app/actions";
-import { ResponsiveDialog } from "@/components/responsive-dialog";
+import { ResponsiveDialog, SheetBody, sheetField, SheetFooter } from "@/components/responsive-dialog";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -17,7 +17,6 @@ import { dateLabel } from "@/lib/dates";
 import { todayInNepal } from "@/lib/format";
 
 const DEFAULT_TYPE: ExpenseType = "Travel";
-const control = "h-11 text-base md:text-base";
 
 /** Says whether the trip counts in the main tracker, and links or unlinks it. */
 export function TripLink({ trip }: { trip: Trip }) {
@@ -34,7 +33,7 @@ export function TripLink({ trip }: { trip: Trip }) {
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-lg border p-4">
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-xl border p-4">
       <p className="min-w-0 flex-1 basis-64 text-sm text-muted-foreground">
         {link
           ? `Linked to the main tracker as one ${link.type} expense on ${dateLabel(link.date)}. The amount follows this trip’s total.`
@@ -74,11 +73,11 @@ function LinkForm({ trip, onDone }: { trip: Trip; onDone: () => void }) {
     onDone();
   });
   return (
-    <form onSubmit={onSubmit} className="grid gap-5">
-      <div className="grid grid-cols-2 gap-4 [&_[data-slot=native-select-wrapper]]:w-full">
+    <form onSubmit={onSubmit} className="contents">
+      <SheetBody className="grid grid-cols-2 gap-x-4 gap-y-5">
         <Field>
           <FieldLabel htmlFor="link-type">Count it as</FieldLabel>
-          <NativeSelect id="link-type" name="type" defaultValue={trip.link?.type ?? DEFAULT_TYPE} className={control}>
+          <NativeSelect id="link-type" name="type" defaultValue={trip.link?.type ?? DEFAULT_TYPE} className={sheetField}>
             {EXPENSE_TYPES.map((type) => (
               <NativeSelectOption key={type} value={type}>
                 {type}
@@ -94,14 +93,16 @@ function LinkForm({ trip, onDone }: { trip: Trip; onDone: () => void }) {
             type="date"
             defaultValue={trip.link?.date ?? trip.lastDate ?? todayInNepal()}
             required
-            className={control}
+            className={sheetField}
           />
         </Field>
-      </div>
-      {error && <FieldError>{error}</FieldError>}
-      <Button size="lg" className="h-11 text-base" disabled={pending}>
-        {pending ? "Saving…" : trip.link ? "Save link" : "Link trip"}
-      </Button>
+        {error && <FieldError className="col-span-2">{error}</FieldError>}
+      </SheetBody>
+      <SheetFooter>
+        <Button size="sheet" disabled={pending}>
+          {pending ? "Saving…" : trip.link ? "Save link" : "Link trip"}
+        </Button>
+      </SheetFooter>
     </form>
   );
 }

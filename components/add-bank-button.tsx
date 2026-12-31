@@ -10,13 +10,14 @@ type Props = {
   /** The trip the bank is for. Leave out for the main tracker. */
   trip?: { id: number; name: string };
   variant?: "default" | "secondary";
+  className?: string;
 };
 
-export function AddBankButton({ trip, variant = "default" }: Props) {
+export function AddBankButton({ trip, variant = "default", className }: Props) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button size="lg" variant={variant} onClick={() => setOpen(true)}>
+      <Button size="lg" variant={variant} className={className} onClick={() => setOpen(true)}>
         <Plus /> Add bank
       </Button>
       <ResponsiveDialog open={open} onOpenChange={setOpen} title={trip ? `Add bank to ${trip.name}` : "Add bank"}>

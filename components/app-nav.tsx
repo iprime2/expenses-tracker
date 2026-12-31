@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTransition } from "react";
 import { lockApp, signOut } from "@/app/actions";
+import { BalancesToggle } from "@/components/balances";
 import { CurrencySwitch } from "@/components/currency";
 import { useExpenseDialog } from "@/components/expense-dialog";
 import { Button } from "@/components/ui/button";
@@ -34,7 +35,7 @@ export function SideNav({ login }: { login: string }) {
   const isActive = useIsActive();
   const { add } = useExpenseDialog();
   return (
-    <aside className="sticky top-0 hidden h-dvh w-52 shrink-0 flex-col border-r px-3 py-5 md:flex">
+    <aside className="sticky top-0 hidden h-dvh w-52 shrink-0 flex-col overflow-y-auto border-r px-3 py-5 md:flex">
       <p className="px-3 text-lg font-semibold">Expense Tracker</p>
       <Button size="lg" className="mt-6 justify-start text-base" onClick={() => add()}>
         <Plus /> Add expense
@@ -54,8 +55,9 @@ export function SideNav({ login }: { login: string }) {
           </Link>
         ))}
       </nav>
-      <div className="mt-auto grid gap-3">
-        <CurrencySwitch />
+      <div className="mt-auto grid gap-3 pt-3">
+        <CurrencySwitch className="w-full" />
+        <BalancesToggle />
         <AccountMenu login={login} />
       </div>
     </aside>
@@ -72,27 +74,27 @@ export function TabBar() {
       href={href}
       aria-current={isActive(href) ? "page" : undefined}
       className={cn(
-        "flex flex-col items-center justify-center gap-0.5 text-xs text-muted-foreground",
-        isActive(href) && "text-foreground",
+        "flex flex-col items-center justify-center gap-px text-xs font-medium text-muted-foreground outline-none active:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset",
+        isActive(href) && "font-semibold text-foreground",
       )}
     >
-      <Icon className={cn("size-6", isActive(href) && "text-primary")} aria-hidden /> {label}
+      <Icon className="size-6" strokeWidth={isActive(href) ? 2.25 : 1.75} aria-hidden /> {label}
     </Link>
   ));
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 border-t bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="chrome fixed inset-x-0 bottom-0 z-40 border-t bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
     >
-      <div className="grid h-16 grid-cols-5">
+      <div className="grid h-14 grid-cols-5">
         {tabs.slice(0, 2)}
         <button
           type="button"
           onClick={() => add()}
           aria-label="Add expense"
-          className="m-auto grid size-12 place-items-center rounded-full bg-primary text-primary-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="-mt-3.5 grid size-14 place-items-center justify-self-center rounded-full bg-primary text-primary-foreground shadow-[0_0_0_4px_var(--background)] transition-[scale,background-color] duration-[80ms] outline-none focus-visible:shadow-[0_0_0_4px_var(--foreground)] active:scale-[0.94] active:bg-primary-pressed"
         >
-          <Plus className="size-6" aria-hidden />
+          <Plus className="size-7" strokeWidth={2.5} aria-hidden />
         </button>
         {tabs.slice(2)}
       </div>
@@ -110,9 +112,9 @@ export function AccountMenu({ login, compact = false }: { login: string; compact
           size={compact ? "icon-lg" : "lg"}
           disabled={pending}
           aria-label={compact ? "Account" : undefined}
-          className={cn("text-muted-foreground", !compact && "w-full justify-start px-3")}
+          className={compact ? "chrome size-11" : "w-full justify-start px-3 text-muted-foreground"}
         >
-          <CircleUserRound className="size-5" />
+          <CircleUserRound className={compact ? "size-6" : "size-5"} strokeWidth={compact ? 1.75 : 2} />
           {!compact && <span className="truncate">{login}</span>}
         </Button>
       </DropdownMenuTrigger>

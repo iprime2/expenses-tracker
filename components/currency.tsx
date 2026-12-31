@@ -23,6 +23,18 @@ export function useCurrency() {
   return { currency, money: (npr: number) => formatMoney(npr, currency) };
 }
 
+// Drawn 36 px high in a 44 px target. The two options of an amount field look the same.
+export const switchBox =
+  "chrome relative flex h-11 w-[90px] shrink-0 before:absolute before:inset-x-0 before:inset-y-1 before:rounded-lg before:border before:border-border";
+export const switchOption =
+  "group/option relative flex h-11 flex-1 cursor-pointer items-center outline-none first:pl-[3px] last:pr-[3px]";
+export const switchFace = cn(
+  "grid h-[30px] w-full place-items-center rounded-md text-sm font-medium text-muted-foreground transition-colors duration-[80ms]",
+  "group-hover/option:text-foreground group-active/option:bg-accent group-has-focus-visible/option:ring-[3px] group-has-focus-visible/option:ring-ring/50 group-focus-visible/option:ring-[3px] group-focus-visible/option:ring-ring/50",
+  "group-has-checked/option:bg-secondary group-has-checked/option:font-semibold group-has-checked/option:text-foreground",
+  "group-aria-pressed/option:bg-secondary group-aria-pressed/option:font-semibold group-aria-pressed/option:text-foreground",
+);
+
 /** Shows every amount in the app in NPR or INR for now. Settings has the default. */
 export function CurrencySwitch({ className }: { className?: string }) {
   const { shown, usual } = use(CurrencyContext);
@@ -41,6 +53,7 @@ export function CurrencySwitch({ className }: { className?: string }) {
       // At the bottom, so it doesn't cover the switch on a phone.
       hint.current = toast(`Showing ${next} until you next unlock`, {
         position: "bottom-center",
+        actionButtonStyle: { height: "2.75rem", marginBlock: "-0.5rem", paddingInline: "0.875rem" },
         action: { label: "Make default", onClick: () => makeDefault(next) },
       });
     });
@@ -59,7 +72,7 @@ export function CurrencySwitch({ className }: { className?: string }) {
       role="group"
       aria-label="Show amounts in"
       aria-busy={pending}
-      className={cn("grid grid-cols-2 rounded-md border p-0.5 text-sm", className)}
+      className={cn(switchBox, className)}
     >
       {CURRENCIES.map((option) => (
         <button
@@ -67,12 +80,9 @@ export function CurrencySwitch({ className }: { className?: string }) {
           type="button"
           aria-pressed={option === selected}
           onClick={() => choose(option)}
-          className={cn(
-            "h-8 rounded-[5px] px-3 pointer-coarse:h-10 font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50",
-            option === selected && "bg-secondary text-foreground",
-          )}
+          className={switchOption}
         >
-          {option}
+          <span className={switchFace}>{option}</span>
         </button>
       ))}
     </div>

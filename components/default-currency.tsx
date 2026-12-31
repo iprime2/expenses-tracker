@@ -25,7 +25,7 @@ export function DefaultCurrency({ currency }: { currency: Currency }) {
   }
 
   return (
-    <Field className="max-w-md [&_[data-slot=native-select-wrapper]]:w-full">
+    <Field className="max-w-md">
       <FieldLabel htmlFor="default-currency">Default currency</FieldLabel>
       <NativeSelect
         id="default-currency"

@@ -1,5 +1,7 @@
 import { TypeBadge } from "@/components/badges";
 import { AddTypeLimit, EditTypeLimit } from "@/components/limit-button";
+import { Meter } from "@/components/meter";
+import { SectionHeading } from "@/components/section";
 import { EXPENSE_TYPES } from "@/lib/constants";
 import { getMoney } from "@/lib/currency";
 import type { Limit } from "@/lib/data";
@@ -30,45 +32,37 @@ export async function TypeLimits({ limits, spent, month, today }: Props) {
 
   return (
     <section aria-labelledby="type-limits">
-      <div className="flex min-h-9 items-center justify-between gap-4">
-        <h2 id="type-limits" className="text-lg font-semibold">
-          Limits by type
-        </h2>
+      <SectionHeading id="type-limits" title="Limits by type">
         {isCurrent && free.length > 0 && <AddTypeLimit month={name} types={free} />}
-      </div>
+      </SectionHeading>
       {rows.length === 0 ? (
-        <p className="mt-2 text-muted-foreground">Set an amount for Food, Shopping or any other type.</p>
+        <p className="bleed border-t py-3 text-muted-foreground">Set an amount for Food, Shopping or any other type.</p>
       ) : (
-        <ul className="mt-2 -mx-2">
-          {rows.map(({ type, limit, used, left, percentUsed }) => {
+        <ul>
+          {rows.map(({ type, limit, used, left }) => {
             const over = left < 0;
             const row = (
-              <span className="block min-w-0 flex-1">
-                <span className="flex items-center gap-2">
-                  <TypeBadge type={type} className="mr-auto" />
-                  <span className={cn("tabular-nums", over && "text-destructive")}>
+              <>
+                <span className="mb-[9px] flex items-center justify-between gap-2">
+                  <TypeBadge type={type} />
+                  <span className={cn("font-medium tabular-nums", over && "text-destructive")}>
                     {money(Math.abs(left))} {over ? "over" : "left"}
                   </span>
                 </span>
-                <span className="mt-1.5 block h-1.5 overflow-hidden rounded-[4px] bg-secondary" aria-hidden>
-                  <span
-                    className={cn("block h-full", over ? "bg-destructive" : "bg-primary")}
-                    style={{ width: `${Math.min(percentUsed, 100)}%` }}
-                  />
-                </span>
-                <span className="mt-1 block text-sm text-muted-foreground tabular-nums">
+                <Meter spent={used} limit={limit.amount} size="sm" />
+                <span className="mt-1.5 block pr-6 text-sm text-muted-foreground tabular-nums">
                   {money(used)} spent of {money(limit.amount)}
                 </span>
-              </span>
+              </>
             );
             return (
-              <li key={type}>
+              <li key={type} className="bleed border-t px-0">
                 {isCurrent ? (
                   <EditTypeLimit month={name} type={type} limit={limit}>
                     {row}
                   </EditTypeLimit>
                 ) : (
-                  <div className="flex px-2 py-2.5">{row}</div>
+                  <div className="px-4 pt-[11px] pb-[13px]">{row}</div>
                 )}
               </li>
             );
