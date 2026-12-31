@@ -31,7 +31,7 @@ export function AmountField({ name, label, initial, min, autoFocus }: Props) {
           {CURRENCIES.map((option) => (
             <label
               key={option}
-              className="flex h-8 cursor-pointer items-center rounded-[5px] px-3 font-medium text-muted-foreground transition-colors hover:text-foreground has-checked:bg-primary/15 has-checked:text-foreground has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
+              className="flex h-8 pointer-coarse:h-10 cursor-pointer items-center rounded-[5px] px-3 font-medium text-muted-foreground transition-colors hover:text-foreground has-checked:bg-primary/15 has-checked:text-foreground has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
             >
               <input
                 type="radio"

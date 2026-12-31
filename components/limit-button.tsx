@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useSubmit } from "@/hooks/use-submit";
+import { attempt } from "@/lib/attempt";
 import type { Limit } from "@/lib/data";
 
 /** Sets the monthly limit, or changes or removes it once there is one. */
@@ -102,7 +103,7 @@ function LimitForm({ limit, type, types, onDone }: FormProps) {
 
   function remove() {
     startRemoving(async () => {
-      const result = await (type ? removeTypeLimit(type) : removeLimit());
+      const result = await attempt(() => (type ? removeTypeLimit(type) : removeLimit()));
       if (result.error) return void toast.error(result.error);
       toast.success(type ? `${type} limit removed` : "Limit removed");
       onDone();

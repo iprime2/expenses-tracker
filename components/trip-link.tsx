@@ -10,6 +10,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useSubmit } from "@/hooks/use-submit";
+import { attempt } from "@/lib/attempt";
 import { EXPENSE_TYPES, type ExpenseType } from "@/lib/constants";
 import type { Trip } from "@/lib/data";
 import { dateLabel } from "@/lib/dates";
@@ -26,7 +27,7 @@ export function TripLink({ trip }: { trip: Trip }) {
 
   function unlink() {
     startUnlink(async () => {
-      const result = await unlinkTrip(trip.id);
+      const result = await attempt(() => unlinkTrip(trip.id));
       if (result.error) toast.error(result.error);
       else toast.success(`Unlinked ${trip.name}`);
     });

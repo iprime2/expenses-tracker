@@ -116,6 +116,14 @@ ALTER TABLE banks ADD COLUMN IF NOT EXISTS trip_id INT REFERENCES trips(id) ON D
 
 CREATE INDEX IF NOT EXISTS banks_trip_idx ON banks (trip_id);
 
+-- Set by the form that adds the row. Sending the same form again, after a lost answer, updates
+-- the row instead of adding a second one.
+ALTER TABLE expenses ADD COLUMN IF NOT EXISTS request_id UUID UNIQUE;
+
+ALTER TABLE deposits ADD COLUMN IF NOT EXISTS request_id UUID UNIQUE;
+
+ALTER TABLE transfers ADD COLUMN IF NOT EXISTS request_id UUID UNIQUE;
+
 -- The badge colour, a position in BANK_TONES. NULL for banks older than this column, which use their id.
 ALTER TABLE banks ADD COLUMN IF NOT EXISTS color SMALLINT CHECK (color >= 0);
 

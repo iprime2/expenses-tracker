@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LinkIcon } from "@/components/link-icon";
 import { Button } from "@/components/ui/button";
 import { PAGE_SIZE } from "@/lib/validation";
 
@@ -16,6 +17,7 @@ export function ShowMore({ path, params, shown, count }: Props) {
       </p>
       <Button asChild variant="secondary">
         <Link href={`${path}?${next}`} scroll={false}>
+          <LinkIcon />
           Show more
         </Link>
       </Button>

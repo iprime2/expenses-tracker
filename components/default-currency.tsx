@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { setDefaultCurrency } from "@/app/actions";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { attempt } from "@/lib/attempt";
 import { CURRENCIES, CURRENCY_NAMES, NPR_PER, type Currency } from "@/lib/constants";
 
 const nameOf = (currency: Currency) => `${CURRENCY_NAMES[currency]} (${currency})`;
@@ -17,7 +18,7 @@ export function DefaultCurrency({ currency }: { currency: Currency }) {
   function choose(next: Currency) {
     startTransition(async () => {
       setSelected(next);
-      const result = await setDefaultCurrency(next);
+      const result = await attempt(() => setDefaultCurrency(next));
       if (result.error) toast.error(result.error);
       else toast.success(`Default currency is now ${nameOf(next)}`);
     });

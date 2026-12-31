@@ -18,17 +18,20 @@ type Option = { id: number; name: string };
 type Props = {
   /** Banks of the tracker the expense belongs to. */
   banks: Option[];
+  /** That tracker's trip, or null for the main one. */
+  tripId: number | null;
   expense?: Expense;
   /** For a new expense. Today if left out. */
   date?: string;
   onDone: () => void;
 };
 
-const LAST_BANK = "last-bank";
+// Each tracker has its own banks, so each remembers its own.
+const lastBankKey = (tripId: number | null) => (tripId === null ? "last-bank" : `last-bank-${tripId}`);
 
-function lastBank(banks: Option[]): number | undefined {
+function lastBank(banks: Option[], tripId: number | null): number | undefined {
   try {
-    const saved = Number(localStorage.getItem(LAST_BANK));
+    const saved = Number(localStorage.getItem(lastBankKey(tripId)));
     return banks.find((b) => b.id === saved)?.id;
   } catch {
     return undefined; // Storage can be blocked. The first bank is a fine default.
@@ -38,15 +41,15 @@ function lastBank(banks: Option[]): number | undefined {
 const control = "h-11 text-base md:text-base";
 
 // Only ever rendered in the browser, inside an open dialog.
-export function ExpenseForm({ banks, expense, date, onDone }: Props) {
-  const [defaultBank] = useState(() => expense?.bankId ?? lastBank(banks) ?? banks[0]?.id);
+export function ExpenseForm({ banks, tripId, expense, date, onDone }: Props) {
+  const [defaultBank] = useState(() => expense?.bankId ?? lastBank(banks, tripId) ?? banks[0]?.id);
   const { error, pending, onSubmit } = useSubmit(
     expense ? updateExpense.bind(null, expense.id) : addExpense,
     (form) => {
       const data = new FormData(form);
       const currency = data.get("currency") as Currency;
       try {
-        localStorage.setItem(LAST_BANK, String(data.get("bankId")));
+        localStorage.setItem(lastBankKey(tripId), String(data.get("bankId")));
       } catch {}
       toast.success(
         expense

@@ -2,6 +2,7 @@
 
 import { useState, useTransition, type FormEvent } from "react";
 import type { ActionResult } from "@/app/actions";
+import { attempt } from "@/lib/attempt";
 
 /**
  * Submits a form to a server action. Unlike `<form action>`, which clears every field even
@@ -13,16 +14,21 @@ export function useSubmit(
 ) {
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
+  // Lets the server see that a second try is the same entry, if the first was saved after all.
+  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
     const form = event.currentTarget;
     const data = new FormData(form);
+    data.set("requestId", requestId);
     startTransition(async () => {
-      const result = await action(data);
-      setError(result?.error);
-      if (!result?.error) onSuccess?.(form);
+      const result = await attempt(() => action(data));
+      setError(result.error);
+      if (result.error) return;
+      setRequestId(crypto.randomUUID());
+      onSuccess?.(form);
     });
   }
 

@@ -45,7 +45,7 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
     <>
       <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <h1 className="text-xl font-semibold">Expenses</h1>
-        <p className="text-muted-foreground tabular-nums">
+        <p role="status" className="text-muted-foreground tabular-nums">
           <span className="text-foreground">{money(result.total)}</span> in {result.count}{" "}
           {result.count === 1 ? "expense" : "expenses"}
         </p>
