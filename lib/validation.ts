@@ -51,6 +51,9 @@ export const tripSchema = z.object({
 
 const type = z.enum(EXPENSE_TYPES, "Choose a type");
 
+/** Whose limit it is. The amount is checked by limitSchema. */
+export const typeSchema = type;
+
 /** How a linked trip appears in the main tracker. */
 export const tripLinkSchema = z.object({ type, date });
 

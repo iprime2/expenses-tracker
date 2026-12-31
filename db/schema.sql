@@ -61,6 +61,16 @@ CREATE TABLE IF NOT EXISTS monthly_limits (
   PRIMARY KEY (user_id, month)
 );
 
+-- The same for one expense type, on its own or alongside the overall limit.
+CREATE TABLE IF NOT EXISTS type_limits (
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  type TEXT NOT NULL,
+  month DATE NOT NULL CHECK (EXTRACT(DAY FROM month) = 1),
+  amount NUMERIC(12,2) CHECK (amount > 0),
+  currency TEXT NOT NULL DEFAULT 'NPR' CHECK (currency IN ('NPR', 'INR')),
+  PRIMARY KEY (user_id, type, month)
+);
+
 CREATE TABLE IF NOT EXISTS expenses (
   id SERIAL PRIMARY KEY,
   user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

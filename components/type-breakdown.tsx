@@ -17,7 +17,7 @@ export async function TypeBreakdown({ totals, hrefFor, changes }: Props) {
     Math.abs(change) < 1 ? "no change" : `${money(Math.abs(change), { whole: true })} ${change > 0 ? "more" : "less"}`;
   return (
     <section aria-labelledby="by-type">
-      <h2 id="by-type" className="text-lg font-semibold">
+      <h2 id="by-type" className="flex min-h-9 items-center text-lg font-semibold">
         By type
       </h2>
       <ul className="mt-2 -mx-2">
