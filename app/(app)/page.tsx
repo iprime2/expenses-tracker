@@ -107,19 +107,23 @@ export default async function OverviewPage({ searchParams }: PageProps<"/">) {
 
   return (
     <div className="space-y-8">
-      <section aria-label="Month summary">
-        <div className="-ml-2 flex items-center">
-          <MonthLink month={previous} label="Previous month" icon={<ChevronLeft />} />
-          <h1 className="min-w-36 text-center text-lg">{monthLabel(month)}</h1>
-          {!isCurrent && <MonthLink month={shiftMonth(month, 1)} label="Next month" icon={<ChevronRight />} />}
+      <div className="grid grid-cols-1 items-end gap-8 lg:grid-cols-2">
+        <section aria-label="Month summary">
+          <div className="-ml-2 flex items-center">
+            <MonthLink month={previous} label="Previous month" icon={<ChevronLeft />} />
+            <h1 className="min-w-36 text-center text-lg">{monthLabel(month)}</h1>
+            {!isCurrent && <MonthLink month={shiftMonth(month, 1)} label="Next month" icon={<ChevronRight />} />}
+          </div>
+          <p className="mt-3">
+            <span className="figure">{money(items.total)}</span> <span className="text-muted-foreground">spent</span>
+          </p>
+          {sentence && <p className="mt-2 text-muted-foreground">{sentence}</p>}
+        </section>
+        {/* Nothing here for an earlier month without a limit. */}
+        <div className="empty:hidden">
+          <MonthlyLimit limit={limit} spent={items.total} month={month} today={today} />
         </div>
-        <p className="mt-3">
-          <span className="figure">{money(items.total)}</span> <span className="text-muted-foreground">spent</span>
-        </p>
-        {sentence && <p className="mt-2 text-muted-foreground">{sentence}</p>}
-      </section>
-
-      <MonthlyLimit limit={limit} spent={items.total} month={month} today={today} />
+      </div>
 
       <MonthCalendar
         key={month}
@@ -130,18 +134,6 @@ export default async function OverviewPage({ searchParams }: PageProps<"/">) {
       />
 
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2">
-        {(isCurrent || typeLimits.length > 0) && (
-          <div className="space-y-8">
-            <TypeLimits limits={typeLimits} spent={byType} month={month} today={today} />
-            {/* These are today's balances, so they would mislead next to an earlier month. */}
-            {isCurrent && (
-              <div className="space-y-4">
-                <MoneyLeft banks={banks} />
-                {tripCard}
-              </div>
-            )}
-          </div>
-        )}
         {types.length > 0 && (
           <div>
             <TypeBreakdown
@@ -154,6 +146,18 @@ export default async function OverviewPage({ searchParams }: PageProps<"/">) {
                 See {items.count === 1 ? "the expense" : `all ${items.count} expenses`} in {monthName(month)}
               </Link>
             </Button>
+          </div>
+        )}
+        {(isCurrent || typeLimits.length > 0) && (
+          <div className="space-y-8">
+            <TypeLimits limits={typeLimits} spent={byType} month={month} today={today} />
+            {/* These are today's balances, so they would mislead next to an earlier month. */}
+            {isCurrent && (
+              <div className="space-y-4">
+                <MoneyLeft banks={banks} />
+                {tripCard}
+              </div>
+            )}
           </div>
         )}
       </div>

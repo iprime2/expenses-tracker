@@ -5,6 +5,7 @@ import { AddBankButton } from "@/components/add-bank-button";
 import { AddExpenseButton } from "@/components/add-expense-button";
 import { BankCard } from "@/components/bank-card";
 import { ExpenseFilters } from "@/components/expense-filters";
+import { MoneyLeft } from "@/components/overview-cards";
 import { Passbook } from "@/components/passbook";
 import { ShowMore } from "@/components/show-more";
 import { TripCalendar } from "@/components/spending-calendar";
@@ -78,30 +79,15 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
             </div>
           </>
         )}
-        <TripLink trip={trip} />
       </section>
 
       {banks.length === 0 ? (
         <StartHere trip={trip} />
       ) : (
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
-          <div className="space-y-8 lg:order-2">
-            <section aria-labelledby="banks">
-              <div className="mb-3 flex items-center justify-between gap-4">
-                <h2 id="banks" className="text-lg font-semibold">
-                  Trip banks
-                </h2>
-                <AddBankButton trip={trip} variant="secondary" />
-              </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
-                {banks.map((bank) => (
-                  <BankCard key={bank.id} bank={bank} banks={banks} />
-                ))}
-              </div>
-            </section>
-            {types.length > 0 && (
-              <TypeBreakdown totals={types} hrefFor={(t) => `${path}?${new URLSearchParams({ type: t })}#expenses`} />
-            )}
+          {/* On a phone the full bank cards come after the expenses. */}
+          <div className="lg:hidden">
+            <MoneyLeft banks={banks} href="#banks" />
           </div>
           <section aria-labelledby="expenses">
             <h2 id="expenses" className="mb-3 scroll-mt-4 text-lg font-semibold">
@@ -140,8 +126,27 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
               </>
             )}
           </section>
+          <div className="space-y-8">
+            <section aria-labelledby="banks">
+              <div className="mb-3 flex items-center justify-between gap-4">
+                <h2 id="banks" className="scroll-mt-4 text-lg font-semibold">
+                  Trip banks
+                </h2>
+                <AddBankButton trip={trip} variant="secondary" />
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
+                {banks.map((bank) => (
+                  <BankCard key={bank.id} bank={bank} banks={banks} />
+                ))}
+              </div>
+            </section>
+            {types.length > 0 && (
+              <TypeBreakdown totals={types} hrefFor={(t) => `${path}?${new URLSearchParams({ type: t })}#expenses`} />
+            )}
+          </div>
         </div>
       )}
+      <TripLink trip={trip} />
     </div>
   );
 }

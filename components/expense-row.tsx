@@ -15,16 +15,21 @@ export function ExpenseRow({ expense }: { expense: Expense }) {
   const [confirming, setConfirming] = useState(false);
   return (
     <li className="flex items-center gap-3 py-2">
-      <div className="min-w-0 flex-1">
-        <div className="flex items-baseline justify-between gap-3">
-          <p className="truncate font-medium">{expense.name}</p>
-          <p className="shrink-0 font-medium tabular-nums">{money(expense.amount)}</p>
-        </div>
-        <p className="mt-1 flex gap-1.5">
+      <button
+        type="button"
+        onClick={() => edit(expense)}
+        className="-my-1 min-w-0 flex-1 rounded-md py-1 text-left transition-colors outline-none hover:bg-card focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      >
+        <span className="sr-only">Edit</span>
+        <span className="flex items-baseline justify-between gap-3">
+          <span className="truncate font-medium">{expense.name}</span>
+          <span className="shrink-0 font-medium tabular-nums">{money(expense.amount)}</span>
+        </span>
+        <span data-slot="badges" className="mt-1 flex gap-1.5">
           <TypeBadge type={expense.type} />
           <BankBadge name={expense.bankName} color={expense.bankColor} />
-        </p>
-      </div>
+        </span>
+      </button>
       <RowMenu label={expense.name} onEdit={() => edit(expense)} onRemove={() => setConfirming(true)} />
       <ConfirmDialog
         open={confirming}

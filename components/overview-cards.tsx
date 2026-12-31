@@ -10,8 +10,8 @@ import { cn } from "@/lib/utils";
 
 const left = (banks: Bank[]) => banks.reduce((sum, bank) => sum + bank.remaining, 0);
 
-/** What the main tracker's banks hold today. */
-export async function MoneyLeft({ banks }: { banks: Bank[] }) {
+/** What a tracker's banks hold today. `href` is where they can be changed. */
+export async function MoneyLeft({ banks, href = "/banks" }: { banks: Bank[]; href?: string }) {
   const money = await getMoney();
   return (
     <section aria-labelledby="money-left" className="rounded-lg border bg-card p-4">
@@ -21,7 +21,7 @@ export async function MoneyLeft({ banks }: { banks: Bank[] }) {
         </h2>
         {banks.length > 0 && (
           <Button asChild variant="link" className="px-0">
-            <Link href="/banks">Manage banks</Link>
+            <Link href={href}>Manage banks</Link>
           </Button>
         )}
       </div>

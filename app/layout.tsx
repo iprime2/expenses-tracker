@@ -11,9 +11,10 @@ const anek = localFont({
   display: "swap",
 });
 
-// Only the Indian rupee sign, which the main file lacks. Downloaded when a page shows one.
+// Only the Indian rupee sign, which the main file lacks, cut from the same package's latin-ext file
+// with fonttools: pyftsubset --unicodes=U+20B9 --flavor=woff2. Downloaded when a page shows one.
 const anekRupee = localFont({
-  src: "../node_modules/@fontsource-variable/anek-latin/files/anek-latin-latin-ext-wdth-normal.woff2",
+  src: "./fonts/anek-latin-rupee.woff2",
   variable: "--font-anek-rupee",
   weight: "100 800",
   declarations: [
@@ -39,7 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`dark ${anek.variable} ${anekRupee.variable}`}>
       <body className="min-h-dvh font-sans antialiased">
         {children}
-        <Toaster position="top-center" mobileOffset={{ top: "max(1rem, env(safe-area-inset-top))" }} />
+        <Toaster position="top-center" mobileOffset={{ top: "max(1rem, env(safe-area-inset-top))", bottom: "calc(5rem + env(safe-area-inset-bottom))" }} />
       </body>
     </html>
   );

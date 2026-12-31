@@ -7,6 +7,9 @@ import type { Filters } from "./validation";
 // Every amount is in NPR. NUMERIC arrives as a string. Sums are done in Postgres; numbers here are for display only.
 
 /** Money put into a bank after it was added. */
+/** What was bought before, for filling in the next one. */
+export type PastName = { name: string; type: string };
+
 export type Deposit = { id: number; amount: number; note: string; date: string };
 
 /** Money moved between a bank and another one of its tracker, seen from the first. */
@@ -298,4 +301,17 @@ export async function getTrackerDays(
     count: rows[0]?.match_count ?? 0,
     total: Number(rows[0]?.match_total ?? 0),
   };
+}
+
+/** Names used before with the type each had last, the latest first. */
+export async function getPastNames(userId: number): Promise<PastName[]> {
+  const rows = await db()`
+    SELECT name, type FROM (
+      SELECT DISTINCT ON (lower(name)) id, name, type FROM expenses
+      WHERE user_id = ${userId}
+      ORDER BY lower(name), id DESC
+    ) latest
+    ORDER BY id DESC
+    LIMIT 200`;
+  return rows.map((r) => ({ name: r.name, type: r.type }));
 }

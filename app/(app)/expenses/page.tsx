@@ -42,7 +42,7 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
   }
 
   return (
-    <>
+    <div className="max-w-4xl">
       <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <h1 className="text-xl font-semibold">Expenses</h1>
         <p role="status" className="text-muted-foreground tabular-nums">
@@ -51,6 +51,11 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
         </p>
       </div>
       <ExpenseFilters filters={filters} banks={banks} months={months} search />
+      {filtered && result.count > 0 && (
+        <Button asChild variant="link" className="mt-1 px-0">
+          <Link href="/expenses">Clear filters</Link>
+        </Button>
+      )}
       <div className="mt-5">
         {result.count > 0 ? (
           <>
@@ -68,6 +73,6 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
           </div>
         )}
       </div>
-    </>
+    </div>
   );
 }

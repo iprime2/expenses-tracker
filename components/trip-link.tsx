@@ -34,7 +34,7 @@ export function TripLink({ trip }: { trip: Trip }) {
   }
 
   return (
-    <div className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-lg border p-4">
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-lg border p-4">
       <p className="min-w-0 flex-1 basis-64 text-sm text-muted-foreground">
         {link
           ? `Linked to the main tracker as one ${link.type} expense on ${dateLabel(link.date)}. The amount follows this trip’s total.`
