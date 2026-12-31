@@ -116,6 +116,10 @@ ALTER TABLE banks ADD COLUMN IF NOT EXISTS trip_id INT REFERENCES trips(id) ON D
 
 CREATE INDEX IF NOT EXISTS banks_trip_idx ON banks (trip_id);
 
+-- What amounts are shown and typed in unless the user picks another.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS default_currency TEXT NOT NULL DEFAULT 'NPR'
+  CHECK (default_currency IN ('NPR', 'INR'));
+
 ALTER TABLE banks ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'NPR'
   CHECK (currency IN ('NPR', 'INR'));
 

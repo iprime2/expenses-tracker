@@ -3,6 +3,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { jwtVerify, SignJWT } from "jose";
+import type { Currency } from "./constants";
 import { db } from "./db";
 import { env, isAllowedLogin } from "./env";
 
@@ -69,16 +70,16 @@ export async function endSession() {
   store.delete(UNLOCK_COOKIE);
 }
 
-export type User = { id: number; login: string; hasPin: boolean };
+export type User = { id: number; login: string; hasPin: boolean; defaultCurrency: Currency };
 
 /** The signed-in GitHub user, whether or not the PIN has been entered. */
 export const getUser = cache(async (): Promise<User | null> => {
   const id = await readUserId(SESSION_COOKIE, "session");
   if (id === null) return null;
   const [row] = await db()`
-    SELECT id, github_login, pin_hash IS NOT NULL AS has_pin FROM users WHERE id = ${id}`;
+    SELECT id, github_login, pin_hash IS NOT NULL AS has_pin, default_currency FROM users WHERE id = ${id}`;
   if (!row || !isAllowedLogin(row.github_login)) return null;
-  return { id: row.id, login: row.github_login, hasPin: row.has_pin };
+  return { id: row.id, login: row.github_login, hasPin: row.has_pin, defaultCurrency: row.default_currency };
 });
 
 export async function isUnlocked(user: User): Promise<boolean> {
