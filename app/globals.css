@@ -3,28 +3,34 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Dark is the only theme. */
+/* Dark is the only theme: pine green, with marigold for actions and data. */
 :root {
   color-scheme: dark;
   --radius: 0.5rem;
-  --background: #0e1117;
-  --foreground: #e6edf3;
-  --card: #161b22;
-  --card-foreground: #e6edf3;
-  --popover: #1c222b;
-  --popover-foreground: #e6edf3;
-  --primary: #58a6ff;
-  --primary-foreground: #0e1117;
-  --secondary: #21262d;
-  --secondary-foreground: #e6edf3;
-  --muted: #21262d;
-  --muted-foreground: #9198a1;
-  --accent: #262c36;
-  --accent-foreground: #e6edf3;
-  --destructive: #ff7b72;
-  --border: #2b313a;
-  --input: #3d444d;
-  --ring: #58a6ff;
+  --background: #0f1f1a;
+  --foreground: #eef4ec;
+  --card: #172a24;
+  --card-foreground: #eef4ec;
+  --popover: #1c322b;
+  --popover-foreground: #eef4ec;
+  --primary: #f4b740;
+  --primary-foreground: #1d1503;
+  --secondary: #223a32;
+  --secondary-foreground: #eef4ec;
+  --muted: #223a32;
+  --muted-foreground: #a3b8ac;
+  --accent: #294439;
+  --accent-foreground: #eef4ec;
+  --destructive: #ff9384;
+  --border: #2c463c;
+  --input: #577568;
+  --ring: #f4b740;
+  /* How much a calendar day cost, from nothing to the most. The last two need dark text. */
+  --heat-0: #1f362e;
+  --heat-1: #40381a;
+  --heat-2: #6e5520;
+  --heat-3: #a87c2a;
+  --heat-4: #f4b740;
 }
 
 @theme inline {
@@ -51,6 +57,11 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-heat-0: var(--heat-0);
+  --color-heat-1: var(--heat-1);
+  --color-heat-2: var(--heat-2);
+  --color-heat-3: var(--heat-3);
+  --color-heat-4: var(--heat-4);
 }
 
 @layer base {

@@ -1,21 +1,36 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { AddBankButton } from "@/components/add-bank-button";
-import { AddExpenseButton } from "@/components/add-expense-button";
-import { BankCard } from "@/components/bank-card";
-import { Passbook } from "@/components/passbook";
-import { SpendingStrip } from "@/components/spending-strip";
+import { MoneyLeft, TripCard } from "@/components/overview-cards";
+import { DayLines } from "@/components/passbook";
+import { MonthCalendar } from "@/components/spending-calendar";
 import { StartHere } from "@/components/start-here";
 import { TypeBreakdown } from "@/components/type-breakdown";
 import { Button } from "@/components/ui/button";
 import { getMoney } from "@/lib/currency";
-import { getBanks, getDayTotals, getTotal, getTrackerDays, getTypeTotals } from "@/lib/data";
-import { addDays, dayOfMonthIn, monthLabel, monthName, monthRange, shiftMonth, spendingBars } from "@/lib/dates";
+import { getAllBanks, getEverydayTotals, getTrackerDays, getTrips } from "@/lib/data";
+import {
+  addDays,
+  calendarDays,
+  dayLabel,
+  dayOfMonthIn,
+  daysBetween,
+  monthLabel,
+  monthName,
+  monthRange,
+  shiftMonth,
+} from "@/lib/dates";
 import { todayInNepal } from "@/lib/format";
 import { requireUnlockedUser } from "@/lib/session";
 import { parseMonth } from "@/lib/validation";
 
-const RECENT = 6;
+// Far more than one person adds in a month. The calendar needs every line, not a page of them.
+const MONTH_LIMIT = 2000;
+/** A trip stays on the overview for this long after its last expense. */
+const TRIP_DAYS = 60;
+
+const add = (totals: Map<string, number>, type: string, amount: number) =>
+  totals.set(type, (totals.get(type) ?? 0) + amount);
+const sum = (totals: Map<string, number>) => [...totals.values()].reduce((a, b) => a + b, 0);
 
 export default async function OverviewPage({ searchParams }: PageProps<"/">) {
   const user = await requireUnlockedUser();
@@ -26,32 +41,64 @@ export default async function OverviewPage({ searchParams }: PageProps<"/">) {
   const isCurrent = month === thisMonth;
   const range = monthRange(month);
 
-  // Compare a month in progress with the same days of the month before, not all of it.
+  // A month in progress is compared with the same days of the month before, not all of it.
   const previous = shiftMonth(month, -1);
   const previousRange = monthRange(previous);
-  const sameDay = dayOfMonthIn(previous, Number(today.slice(8)));
-  const previousEnd = isCurrent ? addDays(sameDay, 1) : previousRange.to;
+  const until = isCurrent ? addDays(today, 1) : range.to;
+  const previousUntil = isCurrent
+    ? addDays(dayOfMonthIn(previous, Number(today.slice(8))), 1)
+    : previousRange.to;
 
-  const [banks, types, dayTotals, previousTotal, recent] = await Promise.all([
-    getBanks(user.id, null),
-    getTypeTotals(user.id, { tripId: null, ...range }),
-    getDayTotals(user.id, { tripId: null, ...range }),
-    getTotal(user.id, previousRange.from, previousEnd),
-    getTrackerDays(user.id, null, { month }, RECENT),
+  const [allBanks, trips, items, before] = await Promise.all([
+    getAllBanks(user.id),
+    getTrips(user.id),
+    getTrackerDays(user.id, null, { month }, MONTH_LIMIT),
+    getEverydayTotals(user.id, previousRange.from, previousUntil),
   ]);
-  // A linked trip can be in the main tracker before it has a bank of its own.
-  if (banks.length === 0 && recent.count === 0 && previousTotal === 0) {
+  const banks = allBanks.filter((bank) => bank.tripId === null);
+  // Linked trips are already in the total.
+  const trip = trips.find((t) => !t.link && t.lastDate && t.lastDate >= addDays(today, -TRIP_DAYS));
+  const tripCard = trip && <TripCard trip={trip} banks={allBanks.filter((bank) => bank.tripId === trip.id)} />;
+
+  if (banks.length === 0 && items.count === 0 && !trips.some((t) => t.link)) {
     return (
-      <>
-        <h1 className="mb-6 text-xl font-semibold">Overview</h1>
+      <div className="space-y-6">
+        <h1 className="text-xl font-semibold">Overview</h1>
+        {tripCard}
         <StartHere />
-      </>
+      </div>
     );
   }
 
-  const total = types.reduce((sum, t) => sum + t.total, 0);
-  const difference = total - previousTotal;
-  const comparedTo = isCurrent ? `by this day in ${monthName(previous)}` : `in ${monthName(previous)}`;
+  // `everyday` leaves out linked trips and later dates, so it can be compared with last month.
+  const byType = new Map<string, number>();
+  const everyday = new Map<string, number>();
+  for (const day of items.days) {
+    for (const line of [...day.trips, ...day.expenses]) add(byType, line.type, line.amount);
+    if (day.date < until) for (const { type, amount } of day.expenses) add(everyday, type, amount);
+  }
+  const types = [...byType]
+    .map(([type, total]) => ({ type, total }))
+    .filter(({ total }) => total > 0)
+    .sort((a, b) => b.total - a.total || a.type.localeCompare(b.type));
+  const changes =
+    before && new Map([...byType.keys()].map((type) => [type, (everyday.get(type) ?? 0) - (before.get(type) ?? 0)]));
+
+  function summary(): string | null {
+    const trips = items.days.some((day) => day.trips.length > 0) ? ", not counting trips" : "";
+    if (before) {
+      const difference = Math.round((sum(everyday) - sum(before)) * 100) / 100;
+      const then = `${isCurrent ? `by this day in ${monthName(previous)}` : `in ${monthName(previous)}`}${trips}`;
+      return difference === 0
+        ? `The same as ${then}.`
+        : `${money(Math.abs(difference))} ${difference > 0 ? "more" : "less"} than ${then}.`;
+    }
+    const first = items.days.findLast((day) => day.expenses.length > 0)?.date;
+    const days = first ? daysBetween(first, until) : 0;
+    if (!first || days < 2) return null;
+    return `About ${money(sum(everyday) / days, { whole: true })} a day since ${dayLabel(first, month.slice(0, 4))}${trips}.`;
+  }
+  const sentence = summary();
 
   return (
     <div className="space-y-8">
@@ -62,64 +109,41 @@ export default async function OverviewPage({ searchParams }: PageProps<"/">) {
           {!isCurrent && <MonthLink month={shiftMonth(month, 1)} label="Next month" icon={<ChevronRight />} />}
         </div>
         <p className="mt-3">
-          <span className="figure">{money(total)}</span> <span className="text-muted-foreground">spent</span>
+          <span className="figure">{money(items.total)}</span> <span className="text-muted-foreground">spent</span>
         </p>
-        {previousTotal > 0 && (
-          <p className="mt-2 text-muted-foreground">
-            {difference === 0
-              ? `The same as ${comparedTo}.`
-              : `${money(Math.abs(difference))} ${difference > 0 ? "more" : "less"} than ${comparedTo}.`}
-          </p>
-        )}
-        <div className="mt-5">
-          <SpendingStrip
-            bars={spendingBars(dayTotals, range.from, range.to)}
-            caption={`Spending by day in ${monthLabel(month)}`}
-          />
-        </div>
+        {sentence && <p className="mt-2 text-muted-foreground">{sentence}</p>}
       </section>
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <section aria-labelledby="recent" className="order-2 lg:order-1">
-          <div className="mb-2 flex items-center justify-between">
-            <h2 id="recent" className="text-lg font-semibold">
-              {isCurrent ? "Recent expenses" : "Last expenses of the month"}
-            </h2>
-            {recent.count > recent.shown && (
-              <Button asChild variant="link" className="px-0">
-                <Link href={`/expenses?month=${month}`}>See all {recent.count}</Link>
-              </Button>
-            )}
-          </div>
-          {recent.count > 0 ? (
-            <Passbook days={recent.days} />
-          ) : (
-            <div className="rounded-lg border p-6">
-              <p className="mb-4 text-muted-foreground">Nothing spent in {monthLabel(month)}.</p>
-              {isCurrent && <AddExpenseButton />}
-            </div>
-          )}
-        </section>
+      <MonthCalendar
+        key={month}
+        days={calendarDays(items.days, range.from, range.to)}
+        today={today}
+        initial={isCurrent ? today : (items.days[0]?.date ?? range.from)}
+        lines={Object.fromEntries(items.days.map((day) => [day.date, <DayLines key={day.date} day={day} />]))}
+      />
 
-        <div className="order-1 space-y-8 lg:order-2">
-          <section aria-labelledby="banks">
-            <h2 id="banks" className="mb-3 text-lg font-semibold">
-              Banks
-            </h2>
-            {banks.length === 0 && <AddBankButton variant="secondary" />}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
-              {banks.map((bank) => (
-                <BankCard key={bank.id} bank={bank} />
-              ))}
-            </div>
-          </section>
-          {types.length > 0 && (
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2">
+        {/* These are today's balances, so they would mislead next to an earlier month. */}
+        {isCurrent && (
+          <div className="space-y-4">
+            <MoneyLeft banks={banks} />
+            {tripCard}
+          </div>
+        )}
+        {types.length > 0 && (
+          <div>
             <TypeBreakdown
               totals={types}
+              changes={changes ?? undefined}
               hrefFor={(type) => `/expenses?${new URLSearchParams({ month, type })}`}
             />
-          )}
-        </div>
+            <Button asChild variant="link" className="mt-2 px-0">
+              <Link href={`/expenses?month=${month}`}>
+                See {items.count === 1 ? "the expense" : `all ${items.count} expenses`} in {monthName(month)}
+              </Link>
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );

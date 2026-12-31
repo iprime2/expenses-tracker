@@ -34,32 +34,48 @@ export const dayLabel = (date: string, year = date.slice(0, 4)) =>
     ...(date.startsWith(year) ? {} : { year: "numeric" }),
   });
 
-export type Bar = { key: string; label: string; tick: string; total: number };
+export const daysBetween = (from: string, to: string) => Math.round((toDate(to).getTime() - toDate(from).getTime()) / DAY);
 
-const MAX_DAILY_BARS = 62;
+type DayTotal = { date: string; total: number };
+
+/** A day of a calendar. `level` is 0 for nothing spent, then 1 to 4 for the month's cheapest to dearest days. */
+export type CalendarDay = DayTotal & { level: 0 | 1 | 2 | 3 | 4 };
 
 /**
- * One bar per day from `from` up to but not including `to`, with zeros for days without
- * spending. Longer ranges get one bar per month so that bars stay readable.
+ * Every day from `from` up to but not including `to`. Days are ranked against each other rather
+ * than scaled by amount, because one big day would make all the others look the same.
  */
-export function spendingBars(totals: { date: string; total: number }[], from: string, to: string): Bar[] {
-  const days = Math.round((toDate(to).getTime() - toDate(from).getTime()) / DAY);
+export function calendarDays(totals: DayTotal[], from: string, to: string): CalendarDay[] {
+  const byDay = new Map(totals.map((t) => [t.date, t.total]));
+  const days = Array.from({ length: Math.max(daysBetween(from, to), 0) }, (_, i) => addDays(from, i));
+  const spent = days.map((day) => byDay.get(day) ?? 0).filter((total) => total > 0);
+  return days.map((date) => {
+    const total = byDay.get(date) ?? 0;
+    const rank = spent.filter((other) => other <= total).length / spent.length;
+    return { date, total, level: (total > 0 ? Math.ceil(rank * 4) : 0) as CalendarDay["level"] };
+  });
+}
 
-  if (days <= MAX_DAILY_BARS) {
-    const byDay = new Map(totals.map((t) => [t.date, t.total]));
-    return Array.from({ length: Math.max(days, 0) }, (_, i) => {
-      const key = addDays(from, i);
-      return { key, label: dayLabel(key), tick: String(Number(key.slice(8))), total: byDay.get(key) ?? 0 };
-    });
-  }
+/** 0 for Sunday, which starts the week in Nepal and India. */
+export const weekday = (date: string) => toDate(date).getUTCDay();
 
+/** The Sunday-to-Saturday weeks that cover two dates, as a start and an exclusive end. */
+export const wholeWeeks = (first: string, last: string) => ({
+  from: addDays(first, -weekday(first)),
+  to: addDays(last, 7 - weekday(last)),
+});
+
+export type Bar = { key: string; label: string; tick: string; total: number };
+
+/** One bar per month from the month of `first` to the month of `last`. */
+export function monthBars(totals: DayTotal[], first: string, last: string): Bar[] {
   const byMonth = new Map<string, number>();
   for (const { date, total } of totals) {
     const month = date.slice(0, 7);
     byMonth.set(month, (byMonth.get(month) ?? 0) + total);
   }
   const bars: Bar[] = [];
-  for (let month = from.slice(0, 7); `${month}-01` < to; month = shiftMonth(month, 1)) {
+  for (let month = first.slice(0, 7); month <= last.slice(0, 7); month = shiftMonth(month, 1)) {
     bars.push({
       key: month,
       label: monthLabel(month),

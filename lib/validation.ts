@@ -83,6 +83,8 @@ export function parseMonth(value: Params[string]): string | null {
   return month && isMonth(month) ? month : null;
 }
 
+export const parseDay = (value: Params[string]): string | null => date.safeParse(first(value)).data ?? null;
+
 export const PAGE_SIZE = 50;
 
 /** How many rows to show: a multiple of the page size, grown by "Show more". */

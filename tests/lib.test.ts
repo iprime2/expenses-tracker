@@ -1,11 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { dateLabel, dayOfMonthIn, monthRange, shiftMonth, spendingBars } from "@/lib/dates";
-import { formatMoney, fromNPR, todayInNepal, toNPR } from "@/lib/format";
+import {
+  calendarDays,
+  dateLabel,
+  dayOfMonthIn,
+  monthBars,
+  monthRange,
+  shiftMonth,
+  weekday,
+  wholeWeeks,
+} from "@/lib/dates";
+import { formatMoney, formatShort, fromNPR, todayInNepal, toNPR } from "@/lib/format";
 import { slugify } from "@/lib/slug";
 import {
   bankSchema,
   depositSchema,
   expenseSchema,
+  parseDay,
   parseFilters,
   parseLimit,
   pinSchema,
@@ -36,6 +46,14 @@ describe("format", () => {
     expect(todayInNepal(new Date("2026-12-29T18:14:00Z"))).toBe("2026-12-29");
     expect(todayInNepal(new Date("2026-12-29T18:15:00Z"))).toBe("2026-12-30");
   });
+
+  it("shortens amounts to fit a calendar day", () => {
+    const short = (npr: number) => formatShort(npr, "NPR");
+    expect([950.4, 9999, 9999.6, 18000.5, 99949, 99950, 125000, 9994999, 9995000].map(short)).toEqual(
+      ["950", "9,999", "10k", "18k", "99.9k", "1L", "1.3L", "99.9L", "1Cr"],
+    );
+    expect(formatShort(16000, "INR")).toBe("10k");
+  });
 });
 
 describe("dates", () => {
@@ -54,20 +72,33 @@ describe("dates", () => {
     expect(dayOfMonthIn("2026-02", 5)).toBe("2026-02-05");
   });
 
-  it("makes one bar per day and fills the gaps", () => {
-    const bars = spendingBars([{ date: "2026-12-02", total: 50 }], "2026-12-01", "2026-12-04");
-    expect(bars.map((b) => b.total)).toEqual([0, 50, 0]);
-    expect(bars[1]).toMatchObject({ key: "2026-12-02", tick: "2" });
+  it("ranks the days of a calendar by what was spent", () => {
+    const totals = [
+      { date: "2026-12-01", total: 100 },
+      { date: "2026-12-02", total: 200 },
+      { date: "2026-12-03", total: 200 },
+      { date: "2026-12-05", total: 90000 },
+      { date: "2027-01-01", total: 999999 },
+    ];
+    const days = calendarDays(totals, "2026-12-01", "2026-12-06");
+    expect(days.map((d) => d.level)).toEqual([1, 3, 3, 0, 4]);
+    expect(calendarDays([], "2026-12-01", "2027-01-01").every((d) => d.level === 0)).toBe(true);
+    expect(calendarDays([{ date: "2026-12-01", total: 5 }], "2026-12-01", "2026-12-02")[0]!.level).toBe(4);
   });
 
-  it("switches to months for long ranges without losing any spending", () => {
+  it("covers whole weeks from Sunday to Saturday", () => {
+    expect(wholeWeeks("2026-12-29", "2026-12-30")).toEqual({ from: "2026-12-27", to: "2027-01-03" });
+    expect(wholeWeeks("2026-12-27", "2027-01-02")).toEqual({ from: "2026-12-27", to: "2027-01-03" });
+    expect(weekday("2026-12-27")).toBe(0);
+  });
+
+  it("adds a long trip up by month, with gaps as zero", () => {
     const totals = [
       { date: "2026-11-30", total: 1 },
       { date: "2026-12-01", total: 2 },
       { date: "2027-02-10", total: 4 },
     ];
-    const bars = spendingBars(totals, "2026-11-30", "2027-02-11");
-    expect(bars.map((b) => [b.key, b.total])).toEqual([
+    expect(monthBars(totals, "2026-11-30", "2027-02-10").map((b) => [b.key, b.total])).toEqual([
       ["2026-11", 1],
       ["2026-12", 2],
       ["2027-01", 0],
@@ -117,6 +148,11 @@ describe("validation", () => {
     for (const type of ["Food", "Travel", "Shopping", "Bills", "Recharge", "Health", "EMI/Loan", "Misc", "Electronics"]) {
       expect(expenseSchema.safeParse({ ...expense, type }).success).toBe(true);
     }
+  });
+
+  it("ignores a day that isn't a date", () => {
+    expect(parseDay("2026-12-29")).toBe("2026-12-29");
+    expect([parseDay("2026-02-30"), parseDay("x"), parseDay(undefined)]).toEqual([null, null, null]);
   });
 
   it("checks money added to a bank", () => {

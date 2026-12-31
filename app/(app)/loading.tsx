@@ -5,10 +5,11 @@ export default function Loading() {
     <div role="status" aria-label="Loading" className="space-y-4">
       <Skeleton className="h-7 w-40" />
       <Skeleton className="h-14 w-64" />
-      <Skeleton className="h-36 w-full" />
-      {[0, 1, 2, 3].map((i) => (
-        <Skeleton key={i} className="h-14 w-full" />
-      ))}
+      <div className="grid grid-cols-7 gap-1 pt-4 lg:w-1/2">
+        {Array.from({ length: 35 }, (_, i) => (
+          <Skeleton key={i} className="h-14" />
+        ))}
+      </div>
     </div>
   );
 }

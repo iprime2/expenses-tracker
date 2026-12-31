@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AddBankButton } from "@/components/add-bank-button";
 import { AddExpenseButton } from "@/components/add-expense-button";
@@ -6,18 +7,24 @@ import { BankCard } from "@/components/bank-card";
 import { ExpenseFilters } from "@/components/expense-filters";
 import { Passbook } from "@/components/passbook";
 import { ShowMore } from "@/components/show-more";
+import { TripCalendar } from "@/components/spending-calendar";
 import { SpendingStrip } from "@/components/spending-strip";
 import { StartHere } from "@/components/start-here";
 import { TripMenu } from "@/components/trip-actions";
 import { TripLink } from "@/components/trip-link";
 import { TypeBreakdown } from "@/components/type-breakdown";
+import { Button } from "@/components/ui/button";
 import { getMoney } from "@/lib/currency";
 import { getBanks, getDayTotals, getTrackerDays, getTrips, getTypeTotals } from "@/lib/data";
-import { addDays, rangeLabel, spendingBars } from "@/lib/dates";
+import { calendarDays, dayLabel, daysBetween, monthBars, rangeLabel, wholeWeeks } from "@/lib/dates";
+import { todayInNepal } from "@/lib/format";
 import { requireUnlockedUser } from "@/lib/session";
-import { parseFilters, parseLimit } from "@/lib/validation";
+import { parseDay, parseFilters, parseLimit } from "@/lib/validation";
 
 export const metadata: Metadata = { title: "Trip" };
+
+// Longer trips get one bar per month instead.
+const MAX_CALENDAR_DAYS = 62;
 
 export default async function TripPage({ params, searchParams }: PageProps<"/trips/[slug]">) {
   const user = await requireUnlockedUser();
@@ -28,16 +35,18 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
 
   const query = await searchParams;
   const { bankId, type } = parseFilters(query);
+  const day = parseDay(query.day);
   const filters = { bankId, type, month: null, query: null };
   const [banks, types, dayTotals, result] = await Promise.all([
     getBanks(user.id, trip.id),
     getTypeTotals(user.id, { tripId: trip.id }),
     getDayTotals(user.id, { tripId: trip.id }),
-    getTrackerDays(user.id, trip.id, filters, parseLimit(query.limit)),
+    getTrackerDays(user.id, trip.id, { ...filters, day }, parseLimit(query.limit)),
   ]);
   const path = `/trips/${trip.slug}`;
   const { firstDate, lastDate } = trip;
   const days = dayTotals.length;
+  const weeks = firstDate && lastDate && wholeWeeks(firstDate, lastDate);
 
   return (
     <div className="space-y-8">
@@ -49,22 +58,23 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
         <p className="mt-2">
           <span className="figure">{money(trip.total)}</span> <span className="text-muted-foreground">spent</span>
         </p>
-        {firstDate && lastDate && (
+        {firstDate && lastDate && weeks && (
           <>
             <p className="mt-2 text-muted-foreground">
               {rangeLabel(firstDate, lastDate)}
               {days > 1 && `, about ${money(trip.total / days, { whole: true })} per spending day`}
             </p>
             <div className="mt-5">
-              {/* At least a week wide, so a new trip isn't one giant bar. */}
-              <SpendingStrip
-                bars={spendingBars(
-                  dayTotals,
-                  firstDate,
-                  [addDays(lastDate, 1), addDays(firstDate, 7)].sort().at(-1)!,
-                )}
-                caption={`Spending over time on ${trip.name}`}
-              />
+              {daysBetween(firstDate, lastDate) < MAX_CALENDAR_DAYS ? (
+                <TripCalendar
+                  days={calendarDays(dayTotals, weeks.from, weeks.to)}
+                  today={todayInNepal()}
+                  path={path}
+                  selected={day}
+                />
+              ) : (
+                <SpendingStrip bars={monthBars(dayTotals, firstDate, lastDate)} caption={`Spending by month on ${trip.name}`} />
+              )}
             </div>
           </>
         )}
@@ -85,16 +95,16 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
                 {banks.map((bank) => (
-                  <BankCard key={bank.id} bank={bank} editable />
+                  <BankCard key={bank.id} bank={bank} />
                 ))}
               </div>
             </section>
             {types.length > 0 && (
-              <TypeBreakdown totals={types} hrefFor={(t) => `${path}?${new URLSearchParams({ type: t })}`} />
+              <TypeBreakdown totals={types} hrefFor={(t) => `${path}?${new URLSearchParams({ type: t })}#expenses`} />
             )}
           </div>
           <section aria-labelledby="expenses">
-            <h2 id="expenses" className="mb-3 text-lg font-semibold">
+            <h2 id="expenses" className="mb-3 scroll-mt-4 text-lg font-semibold">
               Expenses
             </h2>
             {trip.expenseCount === 0 ? (
@@ -106,10 +116,17 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
               </div>
             ) : (
               <>
-                <ExpenseFilters filters={filters} banks={banks} />
-                {(bankId || type) && result.count > 0 && (
-                  <p className="mt-3 text-sm text-muted-foreground tabular-nums">
-                    {money(result.total)} in {result.count} matching
+                <ExpenseFilters filters={filters} banks={banks} day={day} />
+                {(bankId || type || day) && (
+                  <p className="mt-3 flex flex-wrap items-center justify-between gap-x-4 text-sm text-muted-foreground tabular-nums">
+                    <span>
+                      {money(result.total)} in {result.count} matching{day && ` on ${dayLabel(day)}`}
+                    </span>
+                    <Button asChild variant="link" className="px-0">
+                      <Link href={path} scroll={false}>
+                        Show all
+                      </Link>
+                    </Button>
                   </p>
                 )}
                 <div className="mt-4">

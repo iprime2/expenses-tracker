@@ -19,6 +19,8 @@ type Props = {
   /** Banks of the tracker the expense belongs to. */
   banks: Option[];
   expense?: Expense;
+  /** For a new expense. Today if left out. */
+  date?: string;
   onDone: () => void;
 };
 
@@ -36,7 +38,7 @@ function lastBank(banks: Option[]): number | undefined {
 const control = "h-11 text-base md:text-base";
 
 // Only ever rendered in the browser, inside an open dialog.
-export function ExpenseForm({ banks, expense, onDone }: Props) {
+export function ExpenseForm({ banks, expense, date, onDone }: Props) {
   const [defaultBank] = useState(() => expense?.bankId ?? lastBank(banks) ?? banks[0]?.id);
   const { error, pending, onSubmit } = useSubmit(
     expense ? updateExpense.bind(null, expense.id) : addExpense,
@@ -116,7 +118,7 @@ export function ExpenseForm({ banks, expense, onDone }: Props) {
             id="date"
             name="date"
             type="date"
-            defaultValue={expense?.date ?? todayInNepal()}
+            defaultValue={expense?.date ?? date ?? todayInNepal()}
             required
             className={control}
           />
