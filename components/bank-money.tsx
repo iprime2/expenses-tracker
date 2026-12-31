@@ -187,7 +187,7 @@ export function MoneyHistory({ bank }: { bank: Bank }) {
       <Button variant="link" aria-label={`History of ${bank.name}`} className="px-0" onClick={() => setOpen(true)}>
         History
       </Button>
-      <ResponsiveDialog open={open} onOpenChange={setOpen} title={`Money in and out of ${bank.name}`}>
+      <ResponsiveDialog open={open} onOpenChange={setOpen} title={`${bank.name} history`}>
         <ul className="-my-2 max-h-[60dvh] divide-y overflow-y-auto">
           {entries.map(({ key, ...entry }) => (
             <EntryRow key={key} {...entry} onLastRemoved={entries.length === 1 ? () => setOpen(false) : undefined} />

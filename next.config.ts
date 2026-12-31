@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Going back to a tab within 30 seconds shows it at once. Every save clears this, so only a change
+  // made on another device can show up that much later.
+  experimental: { staleTimes: { dynamic: 30 } },
   async headers() {
     return [
       {

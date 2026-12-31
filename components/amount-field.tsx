@@ -11,14 +11,16 @@ type Props = {
   label: string;
   /** What is being edited: the stored NPR amount and the currency it was typed in. */
   initial?: { npr: number; currency: Currency };
+  /** The currency a new amount starts in, if not the one shown. */
+  startIn?: Currency;
   min: string;
   autoFocus?: boolean;
 };
 
 /** An amount typed in NPR or INR, with the other one shown underneath. */
-export function AmountField({ name, label, initial, min, autoFocus }: Props) {
+export function AmountField({ name, label, initial, startIn, min, autoFocus }: Props) {
   const shown = useCurrency().currency;
-  const [currency, setCurrency] = useState<Currency>(initial?.currency ?? shown);
+  const [currency, setCurrency] = useState<Currency>(initial?.currency ?? startIn ?? shown);
   const [value, setValue] = useState(() => (initial ? String(fromNPR(initial.npr, initial.currency)) : ""));
   const other = CURRENCIES.find((c) => c !== currency)!;
   const amount = Number(value);

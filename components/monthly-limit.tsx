@@ -16,7 +16,7 @@ export async function MonthlyLimit({ limit, spent, month, today }: Props) {
   const { left, percentUsed, perDay, elapsed } = limitStatus(limit.amount, spent, month, today);
   const over = left < 0;
   return (
-    <section aria-labelledby="limit" className="lg:w-[calc(50%-1rem)]">
+    <section aria-labelledby="limit">
       <div className="flex min-h-9 items-center justify-between gap-4">
         <h2 id="limit" className="font-semibold">
           {monthName(month)} limit

@@ -25,6 +25,8 @@ Next.js (App Router), Neon Postgres, Tailwind CSS and [shadcn/ui](https://ui.sha
   deletes its expenses, after a warning. **Add money** tops a bank up and keeps a dated record; it
   raises the balance and never counts as spending. Cash is a bank too: **Move money** records an ATM
   withdrawal or any move between two banks of the same tracker, which isn't spending either.
+- **Adding an expense** suggests names used before and fills in the type each had. **Save and add
+  another** keeps the bank and date for the next one.
 - **Badges** colour every type and bank. Related types share a colour, and a new bank gets one that the
   fewest banks in its tracker have (`lib/tones.ts`).
 - **Currency:** Settings, in the account menu, holds your default currency for every device. The

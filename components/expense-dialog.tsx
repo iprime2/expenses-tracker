@@ -5,7 +5,7 @@ import { createContext, use, useCallback, useMemo, useState, type ReactNode } fr
 import { BankForm } from "@/components/bank-form";
 import { ExpenseForm } from "@/components/expense-form";
 import { ResponsiveDialog } from "@/components/responsive-dialog";
-import type { Expense } from "@/lib/data";
+import type { Expense, PastName } from "@/lib/data";
 
 type Actions = {
   /** Starts on today unless given another date. */
@@ -24,11 +24,12 @@ type Props = {
   /** Banks of every tracker. The dialog offers only the right one's. */
   banks: { id: number; name: string; tripId: number | null }[];
   trips: { id: number; name: string; slug: string }[];
+  names: PastName[];
   children: ReactNode;
 };
 
 /** One dialog for adding and editing, opened from anywhere in the app. */
-export function ExpenseDialogProvider({ banks, trips, children }: Props) {
+export function ExpenseDialogProvider({ banks, trips, names, children }: Props) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [expense, setExpense] = useState<Expense>();
@@ -74,6 +75,7 @@ export function ExpenseDialogProvider({ banks, trips, children }: Props) {
           <ExpenseForm
             banks={trackerBanks}
             tripId={tripId}
+            names={names}
             expense={expense}
             date={date}
             onDone={() => setOpen(false)}

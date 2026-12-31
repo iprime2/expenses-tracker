@@ -2,19 +2,25 @@ import { AccountMenu, SideNav, TabBar } from "@/components/app-nav";
 import { CurrencyProvider, CurrencySwitch } from "@/components/currency";
 import { ExpenseDialogProvider } from "@/components/expense-dialog";
 import { getCurrency } from "@/lib/currency";
-import { getAllBanks, getTrips } from "@/lib/data";
+import { getAllBanks, getPastNames, getTrips } from "@/lib/data";
 import { requireUnlockedUser } from "@/lib/session";
 
 // Layouts don't re-run on every navigation, so each page checks access itself as well.
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUnlockedUser();
-  const [banks, trips, currency] = await Promise.all([getAllBanks(user.id), getTrips(user.id), getCurrency()]);
+  const [banks, trips, names, currency] = await Promise.all([
+    getAllBanks(user.id),
+    getTrips(user.id),
+    getPastNames(user.id),
+    getCurrency(),
+  ]);
 
   return (
-    <CurrencyProvider currency={currency}>
+    <CurrencyProvider currency={currency} defaultCurrency={user.defaultCurrency}>
       <ExpenseDialogProvider
         banks={banks.map(({ id, name, tripId }) => ({ id, name, tripId }))}
         trips={trips.map(({ id, name, slug }) => ({ id, name, slug }))}
+        names={names}
       >
         <div className="flex pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
           <SideNav login={user.login} />
