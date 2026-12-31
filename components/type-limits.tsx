@@ -1,5 +1,5 @@
+import { TypeBadge } from "@/components/badges";
 import { AddTypeLimit, EditTypeLimit } from "@/components/limit-button";
-import { TypeIcon } from "@/components/type-icon";
 import { EXPENSE_TYPES } from "@/lib/constants";
 import { getMoney } from "@/lib/currency";
 import type { Limit } from "@/lib/data";
@@ -45,8 +45,7 @@ export async function TypeLimits({ limits, spent, month, today }: Props) {
             const row = (
               <span className="block min-w-0 flex-1">
                 <span className="flex items-center gap-2">
-                  <TypeIcon type={type} className="size-4 text-muted-foreground" />
-                  <span className="flex-1">{type}</span>
+                  <TypeBadge type={type} className="mr-auto" />
                   <span className={cn("tabular-nums", over && "text-destructive")}>
                     {money(Math.abs(left))} {over ? "over" : "left"}
                   </span>

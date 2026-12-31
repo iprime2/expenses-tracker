@@ -25,6 +25,8 @@ export type Bank = {
   /** The trip it belongs to, or null for the main tracker. */
   tripId: number | null;
   name: string;
+  /** Which badge colour it has. */
+  color: number;
   initialBalance: number;
   /** What the balance was typed in. */
   currency: Currency;
@@ -62,6 +64,7 @@ export type Expense = {
   date: string;
   bankId: number;
   bankName: string;
+  bankColor: number;
   /** The trip it is tracked in, or null for the main tracker. */
   tripId: number | null;
 };
@@ -81,7 +84,7 @@ export type TrackerDay = { date: string; total: number; trips: LinkedTrip[]; exp
 /** Banks of every tracker. */
 export const getAllBanks = cache(async (userId: number): Promise<Bank[]> => {
   const rows = await db()`
-    SELECT b.id, b.trip_id, b.name, b.initial_balance, b.currency,
+    SELECT b.id, b.trip_id, b.name, COALESCE(b.color, b.id) AS color, b.initial_balance, b.currency,
       d.deposits, d.added, m.transfers, m.moved_in, m.moved_out, e.spent, e.expense_count,
       b.initial_balance + d.added + m.moved_in - m.moved_out - e.spent AS remaining
     FROM banks b
@@ -120,6 +123,7 @@ export const getAllBanks = cache(async (userId: number): Promise<Bank[]> => {
     id: r.id,
     tripId: r.trip_id,
     name: r.name,
+    color: r.color,
     initialBalance: Number(r.initial_balance),
     currency: r.currency,
     deposits: r.deposits,
@@ -247,7 +251,7 @@ export async function getTrackerDays(
   const { bankId = null, type = null, month = null, query = null, day: onDay = null } = filters;
   const rows = await db()`
     SELECT i.id, i.name, i.amount, i.currency, i.type, i.date::text AS date, i.tracker_id,
-      i.bank_id, b.name AS bank_name, i.linked_trip_id, t.slug,
+      i.bank_id, b.name AS bank_name, COALESCE(b.color, b.id) AS bank_color, i.linked_trip_id, t.slug,
       (SELECT COUNT(*) FROM expenses e WHERE e.trip_id = i.linked_trip_id)::int AS expense_count,
       SUM(i.amount) OVER (PARTITION BY i.date) AS day_total,
       COUNT(*) OVER ()::int AS match_count,
@@ -283,6 +287,7 @@ export async function getTrackerDays(
         date: r.date,
         bankId: r.bank_id,
         bankName: r.bank_name,
+        bankColor: r.bank_color,
         tripId: r.tracker_id,
       });
     }

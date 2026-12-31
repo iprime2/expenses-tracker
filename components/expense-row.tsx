@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import { removeExpense } from "@/app/actions";
+import { BankBadge, TypeBadge } from "@/components/badges";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { useCurrency } from "@/components/currency";
 import { useExpenseDialog } from "@/components/expense-dialog";
 import { RowMenu } from "@/components/row-menu";
-import { TypeIcon } from "@/components/type-icon";
 import type { Expense } from "@/lib/data";
 
 export function ExpenseRow({ expense }: { expense: Expense }) {
@@ -15,17 +15,16 @@ export function ExpenseRow({ expense }: { expense: Expense }) {
   const [confirming, setConfirming] = useState(false);
   return (
     <li className="flex items-center gap-3 py-2">
-      <span className="grid size-10 shrink-0 place-items-center rounded-md bg-card text-muted-foreground">
-        <TypeIcon type={expense.type} className="size-5" />
-      </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate font-medium">{expense.name}</p>
-        <p className="relative flex gap-3 text-sm text-muted-foreground">
-          <span className="shrink-0 max-sm:sr-only">{expense.type}</span>
-          <span className="truncate">{expense.bankName}</span>
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="truncate font-medium">{expense.name}</p>
+          <p className="shrink-0 font-medium tabular-nums">{money(expense.amount)}</p>
+        </div>
+        <p className="mt-1 flex gap-1.5">
+          <TypeBadge type={expense.type} />
+          <BankBadge name={expense.bankName} color={expense.bankColor} />
         </p>
       </div>
-      <p className="shrink-0 font-medium tabular-nums">{money(expense.amount)}</p>
       <RowMenu label={expense.name} onEdit={() => edit(expense)} onRemove={() => setConfirming(true)} />
       <ConfirmDialog
         open={confirming}

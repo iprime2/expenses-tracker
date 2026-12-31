@@ -1,6 +1,7 @@
 import { ChevronRight, Luggage } from "lucide-react";
 import Link from "next/link";
 import { AddBankButton } from "@/components/add-bank-button";
+import { BankBadge } from "@/components/badges";
 import { Button } from "@/components/ui/button";
 import { getMoney } from "@/lib/currency";
 import type { Bank, Trip } from "@/lib/data";
@@ -35,8 +36,8 @@ export async function MoneyLeft({ banks }: { banks: Bank[] }) {
           </p>
           <ul className="mt-3 divide-y border-t">
             {banks.map((bank) => (
-              <li key={bank.id} className="flex justify-between gap-4 py-2.5 last:pb-0">
-                <span className="truncate">{bank.name}</span>
+              <li key={bank.id} className="flex items-center justify-between gap-4 py-2.5 last:pb-0">
+                <BankBadge name={bank.name} color={bank.color} />
                 <span className={cn("shrink-0 tabular-nums", bank.remaining < 0 && "text-destructive")}>
                   {money(bank.remaining)}
                 </span>

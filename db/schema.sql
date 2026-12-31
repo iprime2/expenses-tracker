@@ -116,6 +116,9 @@ ALTER TABLE banks ADD COLUMN IF NOT EXISTS trip_id INT REFERENCES trips(id) ON D
 
 CREATE INDEX IF NOT EXISTS banks_trip_idx ON banks (trip_id);
 
+-- The badge colour, a position in BANK_TONES. NULL for banks older than this column, which use their id.
+ALTER TABLE banks ADD COLUMN IF NOT EXISTS color SMALLINT CHECK (color >= 0);
+
 -- What amounts are shown and typed in unless the user picks another.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS default_currency TEXT NOT NULL DEFAULT 'NPR'
   CHECK (default_currency IN ('NPR', 'INR'));
