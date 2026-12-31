@@ -36,7 +36,7 @@ export function SideNav({ login }: { login: string }) {
   return (
     <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r px-3 py-5 md:flex">
       <p className="px-3 text-lg font-semibold">Expense Tracker</p>
-      <Button size="lg" className="mt-6 justify-start text-base" onClick={add}>
+      <Button size="lg" className="mt-6 justify-start text-base" onClick={() => add()}>
         <Plus /> Add expense
       </Button>
       <nav aria-label="Main" className="mt-6 grid gap-1">
@@ -88,7 +88,7 @@ export function TabBar() {
         {tabs.slice(0, 2)}
         <button
           type="button"
-          onClick={add}
+          onClick={() => add()}
           aria-label="Add expense"
           className="m-auto grid size-12 place-items-center rounded-full bg-primary text-primary-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >

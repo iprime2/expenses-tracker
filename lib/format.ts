@@ -19,6 +19,17 @@ export function formatMoney(npr: number, currency: Currency, { whole = false } =
   return `${npr < 0 ? "-" : ""}${SYMBOLS[currency]}${digits}`;
 }
 
+const short = (n: number) => String(Math.round(n * 10) / 10);
+
+/** An amount without its symbol, short enough for a calendar day: 950, 9,500, 18k, 1.2L. */
+export function formatShort(npr: number, currency: Currency): string {
+  const amount = Math.round(fromNPR(npr, currency));
+  if (amount < 10_000) return amount.toLocaleString("en-IN");
+  if (amount < 99_950) return `${short(amount / 1000)}k`;
+  if (amount < 9_995_000) return `${short(amount / 100_000)}L`;
+  return `${short(amount / 10_000_000)}Cr`;
+}
+
 export const isCurrency = (value: unknown): value is Currency => CURRENCIES.includes(value as Currency);
 
 /** Today's date in Nepal as YYYY-MM-DD. Servers run in UTC, which is 5h45m behind. */

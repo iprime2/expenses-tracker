@@ -16,9 +16,11 @@ type Props = {
   banks: Option[];
   months?: string[];
   search?: boolean;
+  /** Kept while the other filters change. */
+  day?: string | null;
 };
 
-export function ExpenseFilters({ filters, banks, months, search = false }: Props) {
+export function ExpenseFilters({ filters, banks, months, search = false, day }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const form = useRef<HTMLFormElement>(null);
@@ -76,6 +78,7 @@ export function ExpenseFilters({ filters, banks, months, search = false }: Props
         pending && "opacity-60",
       )}
     >
+      {day && <input type="hidden" name="day" value={day} />}
       {search && (
         <div className="relative col-span-2 md:w-full">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />

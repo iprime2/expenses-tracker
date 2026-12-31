@@ -19,16 +19,22 @@ export async function Passbook({ days }: { days: TrackerDay[] }) {
             </h3>
             <p className="text-muted-foreground tabular-nums">{money(day.total)}</p>
           </div>
-          <ul>
-            {day.trips.map((trip) => (
-              <LinkedTripRow key={`trip-${trip.tripId}`} trip={trip} />
-            ))}
-            {day.expenses.map((expense) => (
-              <ExpenseRow key={expense.id} expense={expense} />
-            ))}
-          </ul>
+          <DayLines day={day} />
         </li>
       ))}
     </ol>
+  );
+}
+
+export function DayLines({ day }: { day: TrackerDay }) {
+  return (
+    <ul>
+      {day.trips.map((trip) => (
+        <LinkedTripRow key={`trip-${trip.tripId}`} trip={trip} />
+      ))}
+      {day.expenses.map((expense) => (
+        <ExpenseRow key={expense.id} expense={expense} />
+      ))}
+    </ul>
   );
 }

@@ -154,12 +154,19 @@ export async function getDayTotals(userId: number, { tripId, from, to }: Scope) 
   return rows.map((r) => ({ date: r.date as string, total: Number(r.total) }));
 }
 
-/** Total of the main tracker between two dates (end exclusive). */
-export async function getTotal(userId: number, from: string, to: string): Promise<number> {
-  const [row] = await db()`
-    SELECT COALESCE(SUM(amount), 0) AS total FROM tracker_items
-    WHERE user_id = ${userId} AND tracker_id IS NULL AND date >= ${from}::date AND date < ${to}::date`;
-  return Number(row!.total);
+/**
+ * Everyday spending (without linked trips) by type between two dates (end exclusive), to compare
+ * a month with. Null if tracking hadn't begun by the first week, as the comparison would mislead.
+ */
+export async function getEverydayTotals(userId: number, from: string, to: string): Promise<Map<string, number> | null> {
+  const rows = await db()`
+    SELECT type, SUM(amount) AS total FROM expenses
+    WHERE user_id = ${userId} AND trip_id IS NULL AND date >= ${from}::date AND date < ${to}::date
+      AND EXISTS (
+        SELECT 1 FROM expenses WHERE user_id = ${userId} AND trip_id IS NULL AND date < ${from}::date + 7
+      )
+    GROUP BY type`;
+  return rows.length ? new Map(rows.map((r) => [r.type, Number(r.total)])) : null;
 }
 
 /** Months with anything in the main tracker, newest first. */
@@ -178,10 +185,10 @@ export async function getMonths(userId: number): Promise<string[]> {
 export async function getTrackerDays(
   userId: number,
   tripId: number | null,
-  filters: Partial<Filters>,
+  filters: Partial<Filters> & { day?: string | null },
   limit: number,
 ): Promise<{ days: TrackerDay[]; shown: number; count: number; total: number }> {
-  const { bankId = null, type = null, month = null, query = null } = filters;
+  const { bankId = null, type = null, month = null, query = null, day: onDay = null } = filters;
   const rows = await db()`
     SELECT i.id, i.name, i.amount, i.currency, i.type, i.date::text AS date, i.tracker_id,
       i.bank_id, b.name AS bank_name, i.linked_trip_id, t.slug,
@@ -197,6 +204,7 @@ export async function getTrackerDays(
       AND (${bankId}::int IS NULL OR i.bank_id = ${bankId}::int)
       AND (${type}::text IS NULL OR i.type = ${type}::text)
       AND (${month}::text IS NULL OR to_char(i.date, 'YYYY-MM') = ${month}::text)
+      AND (${onDay}::date IS NULL OR i.date = ${onDay}::date)
       AND (${query}::text IS NULL OR strpos(lower(i.name), lower(${query}::text)) > 0)
     ORDER BY i.date DESC, i.linked_trip_id DESC NULLS LAST, i.id DESC
     LIMIT ${limit}::int`;
