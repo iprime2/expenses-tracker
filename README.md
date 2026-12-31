@@ -12,6 +12,8 @@ Next.js (App Router), Neon Postgres, Tailwind CSS and [shadcn/ui](https://ui.sha
 - Five wrong PINs lock the account for 15 minutes.
 - **Overview** shows one month: the total against last month, a calendar shaded by what each day cost (tap a
   day for its expenses), the money left in every bank, your latest trip, and spending by type.
+- **Monthly limit**: set it on the overview to see what's left and how much that is per day. It covers all main
+  tracker spending, linked trips included, and carries on every month. Past months keep the limit they had.
 - **Expenses** lists everything by day, with search and filters.
 - **Trips** are separate trackers for spending you want to follow in detail. Each has its own banks,
   balances and expenses, and nothing in it touches the main tracker (Overview, Expenses and Banks).
