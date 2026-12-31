@@ -10,11 +10,13 @@ import {
   wholeWeeks,
 } from "@/lib/dates";
 import { formatMoney, formatShort, fromNPR, todayInNepal, toNPR } from "@/lib/format";
+import { limitStatus } from "@/lib/limit";
 import { slugify } from "@/lib/slug";
 import {
   bankSchema,
   depositSchema,
   expenseSchema,
+  limitSchema,
   parseDay,
   parseFilters,
   parseLimit,
@@ -107,6 +109,31 @@ describe("dates", () => {
   });
 });
 
+describe("limitStatus", () => {
+  it("splits what is left over the days left, today included", () => {
+    expect(limitStatus(31000, 10000, "2026-12", "2026-12-18")).toEqual({
+      left: 21000,
+      percentUsed: 32,
+      perDay: 1500,
+      elapsed: 18 / 31,
+    });
+    expect(limitStatus(1, 0.29, "2026-12", "2026-12-18").percentUsed).toBe(29);
+    expect(limitStatus(3000, 0, "2027-02", "2027-02-01").perDay).toBeCloseTo(3000 / 28);
+  });
+
+  it("has no daily amount on the last day, when used up or in other months", () => {
+    expect(limitStatus(100, 40, "2026-12", "2026-12-31")).toMatchObject({ left: 60, perDay: null, elapsed: 1 });
+    expect(limitStatus(100, 100, "2026-12", "2026-12-05")).toMatchObject({ left: 0, percentUsed: 100, perDay: null });
+    expect(limitStatus(100, 100.1, "2026-12", "2026-12-05")).toMatchObject({ left: -0.1, perDay: null });
+    expect(limitStatus(100, 99.99, "2026-11", "2026-12-05")).toEqual({
+      left: 0.01,
+      percentUsed: 99,
+      perDay: null,
+      elapsed: null,
+    });
+  });
+});
+
 describe("slugify", () => {
   it.each([
     ["Pokhara, with family!", "pokhara-with-family"],
@@ -153,6 +180,12 @@ describe("validation", () => {
   it("ignores a day that isn't a date", () => {
     expect(parseDay("2026-12-29")).toBe("2026-12-29");
     expect([parseDay("2026-02-30"), parseDay("x"), parseDay(undefined)]).toEqual([null, null, null]);
+  });
+
+  it("checks a monthly limit", () => {
+    const ok = (amount: string, currency = "NPR") => limitSchema.safeParse({ amount, currency }).success;
+    expect([ok("50000"), ok("0.01", "INR"), ok("9999999999.99")]).toEqual([true, true, true]);
+    expect([ok("0"), ok("-5"), ok(""), ok("1.234"), ok("9999999999", "INR"), ok("5", "USD")]).toEqual(Array(6).fill(false));
   });
 
   it("checks money added to a bank", () => {

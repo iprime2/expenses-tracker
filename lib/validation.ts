@@ -38,6 +38,13 @@ export const depositSchema = z
   })
   .refine((v) => toNPR(Number(v.amount), v.currency) <= MAX_AMOUNT, "Amount is too large");
 
+export const limitSchema = z
+  .object({
+    amount: amount("Limit").refine((v) => Number(v) > 0, "Limit must be more than 0"),
+    currency: currencySchema,
+  })
+  .refine((v) => toNPR(Number(v.amount), v.currency) <= MAX_AMOUNT, "Limit is too large");
+
 export const tripSchema = z.object({
   name: z.string().trim().min(1, "Enter a trip name").max(60, "Trip name is too long"),
 });

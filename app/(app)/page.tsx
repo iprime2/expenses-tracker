@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
+import { MonthlyLimit } from "@/components/monthly-limit";
 import { MoneyLeft, TripCard } from "@/components/overview-cards";
 import { DayLines } from "@/components/passbook";
 import { MonthCalendar } from "@/components/spending-calendar";
@@ -7,7 +8,7 @@ import { StartHere } from "@/components/start-here";
 import { TypeBreakdown } from "@/components/type-breakdown";
 import { Button } from "@/components/ui/button";
 import { getMoney } from "@/lib/currency";
-import { getAllBanks, getEverydayTotals, getTrackerDays, getTrips } from "@/lib/data";
+import { getAllBanks, getEverydayTotals, getLimit, getTrackerDays, getTrips } from "@/lib/data";
 import {
   addDays,
   calendarDays,
@@ -49,11 +50,12 @@ export default async function OverviewPage({ searchParams }: PageProps<"/">) {
     ? addDays(dayOfMonthIn(previous, Number(today.slice(8))), 1)
     : previousRange.to;
 
-  const [allBanks, trips, items, before] = await Promise.all([
+  const [allBanks, trips, items, before, limit] = await Promise.all([
     getAllBanks(user.id),
     getTrips(user.id),
     getTrackerDays(user.id, null, { month }, MONTH_LIMIT),
     getEverydayTotals(user.id, previousRange.from, previousUntil),
+    getLimit(user.id, month),
   ]);
   const banks = allBanks.filter((bank) => bank.tripId === null);
   // Linked trips are already in the total.
@@ -113,6 +115,8 @@ export default async function OverviewPage({ searchParams }: PageProps<"/">) {
         </p>
         {sentence && <p className="mt-2 text-muted-foreground">{sentence}</p>}
       </section>
+
+      <MonthlyLimit limit={limit} spent={items.total} month={month} today={today} />
 
       <MonthCalendar
         key={month}

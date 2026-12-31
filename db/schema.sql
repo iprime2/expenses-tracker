@@ -51,6 +51,16 @@ CREATE TABLE IF NOT EXISTS deposits (
 
 CREATE INDEX IF NOT EXISTS deposits_bank_idx ON deposits (bank_id);
 
+-- What the main tracker should stay under. A row counts from its month until the next row, so
+-- changing the limit leaves earlier months as they were. A NULL amount means no limit from then on.
+CREATE TABLE IF NOT EXISTS monthly_limits (
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  month DATE NOT NULL CHECK (EXTRACT(DAY FROM month) = 1),
+  amount NUMERIC(12,2) CHECK (amount > 0),
+  currency TEXT NOT NULL DEFAULT 'NPR' CHECK (currency IN ('NPR', 'INR')),
+  PRIMARY KEY (user_id, month)
+);
+
 CREATE TABLE IF NOT EXISTS expenses (
   id SERIAL PRIMARY KEY,
   user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

@@ -6,10 +6,11 @@ import type { z } from "zod";
 import { NPR_PER, type Currency } from "@/lib/constants";
 import { saveCurrency } from "@/lib/currency";
 import { db } from "@/lib/db";
+import { todayInNepal } from "@/lib/format";
 import { setInitialPin, verifyPin } from "@/lib/pin";
 import { endSession, getUser, lock, requireUnlockedUser, unlock } from "@/lib/session";
 import { slugify } from "@/lib/slug";
-import { bankSchema, currencySchema, depositSchema, expenseSchema, idSchema, pinSchema, tripLinkSchema, tripSchema } from "@/lib/validation";
+import { bankSchema, currencySchema, depositSchema, expenseSchema, idSchema, limitSchema, pinSchema, tripLinkSchema, tripSchema } from "@/lib/validation";
 
 export type ActionResult = { error?: string };
 
@@ -143,6 +144,32 @@ export async function removeDeposit(depositId: number): Promise<ActionResult> {
   await db()`
     DELETE FROM deposits d USING banks b
     WHERE d.id = ${id.data} AND b.id = d.bank_id AND b.user_id = ${user.id}`;
+  refresh();
+  return {};
+}
+
+/** Limits this month and every later one. Earlier months keep the limit they had. */
+export async function setLimit(form: FormData): Promise<ActionResult> {
+  const user = await requireUnlockedUser();
+  const parsed = limitSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return firstError(parsed.error);
+  const { amount, currency } = parsed.data;
+  await db()`
+    INSERT INTO monthly_limits (user_id, month, amount, currency)
+    VALUES (${user.id}, date_trunc('month', ${todayInNepal()}::date),
+      ROUND(${amount}::numeric * ${NPR_PER[currency]}::numeric, 2), ${currency})
+    ON CONFLICT (user_id, month) DO UPDATE SET amount = EXCLUDED.amount, currency = EXCLUDED.currency`;
+  refresh();
+  return {};
+}
+
+/** Ends the limit from this month on. */
+export async function removeLimit(): Promise<ActionResult> {
+  const user = await requireUnlockedUser();
+  await db()`
+    INSERT INTO monthly_limits (user_id, month, amount)
+    VALUES (${user.id}, date_trunc('month', ${todayInNepal()}::date), NULL)
+    ON CONFLICT (user_id, month) DO UPDATE SET amount = NULL`;
   refresh();
   return {};
 }

@@ -169,6 +169,17 @@ export async function getEverydayTotals(userId: number, from: string, to: string
   return rows.length ? new Map(rows.map((r) => [r.type, Number(r.total)])) : null;
 }
 
+export type Limit = { amount: number; currency: Currency };
+
+/** The main tracker's limit in a month: the latest one set by then. */
+export async function getLimit(userId: number, month: string): Promise<Limit | null> {
+  const [row] = await db()`
+    SELECT amount, currency FROM monthly_limits
+    WHERE user_id = ${userId} AND month <= ${`${month}-01`}::date
+    ORDER BY month DESC LIMIT 1`;
+  return row?.amount ? { amount: Number(row.amount), currency: row.currency } : null;
+}
+
 /** Months with anything in the main tracker, newest first. */
 export async function getMonths(userId: number): Promise<string[]> {
   const rows = await db()`
