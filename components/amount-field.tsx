@@ -5,6 +5,7 @@ import { useCurrency } from "@/components/currency";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { CURRENCIES, type Currency } from "@/lib/constants";
 import { formatMoney, fromNPR, toNPR } from "@/lib/format";
+import { focusOnMount } from "@/lib/keyboard";
 
 type Props = {
   name: string;
@@ -63,7 +64,7 @@ export function AmountField({ name, label, initial, startIn, min, autoFocus }: P
           value={value}
           onChange={(event) => setValue(event.target.value)}
           required
-          autoFocus={autoFocus}
+          ref={autoFocus ? focusOnMount : undefined}
           className="w-full min-w-0 [appearance:textfield] bg-transparent text-4xl font-semibold tabular-nums outline-none placeholder:text-muted-foreground/50 [&::-webkit-inner-spin-button]:appearance-none"
         />
         <output htmlFor={name} className="shrink-0 text-muted-foreground tabular-nums">

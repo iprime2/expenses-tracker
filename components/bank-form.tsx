@@ -8,6 +8,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input";
 import { useSubmit } from "@/hooks/use-submit";
 import type { Bank } from "@/lib/data";
+import { focusOnMount } from "@/lib/keyboard";
 
 type Props = {
   bank?: Pick<Bank, "id" | "name" | "initialBalance" | "currency">;
@@ -36,7 +37,7 @@ export function BankForm({ bank, tripId = null, onDone }: Props) {
           required
           maxLength={60}
           autoComplete="off"
-          autoFocus
+          ref={focusOnMount}
           className="h-11 text-base md:text-base"
         />
         <FieldDescription>A bank, a wallet like eSewa, or just &ldquo;Cash&rdquo;.</FieldDescription>
