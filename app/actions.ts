@@ -10,7 +10,7 @@ import { todayInNepal } from "@/lib/format";
 import { setInitialPin, verifyPin } from "@/lib/pin";
 import { endSession, getUser, lock, requireUnlockedUser, unlock } from "@/lib/session";
 import { slugify } from "@/lib/slug";
-import { bankSchema, currencySchema, depositSchema, expenseSchema, idSchema, limitSchema, pinSchema, tripLinkSchema, tripSchema } from "@/lib/validation";
+import { bankSchema, currencySchema, depositSchema, expenseSchema, idSchema, limitSchema, pinSchema, tripLinkSchema, tripSchema, typeSchema } from "@/lib/validation";
 
 export type ActionResult = { error?: string };
 
@@ -170,6 +170,36 @@ export async function removeLimit(): Promise<ActionResult> {
     INSERT INTO monthly_limits (user_id, month, amount)
     VALUES (${user.id}, date_trunc('month', ${todayInNepal()}::date), NULL)
     ON CONFLICT (user_id, month) DO UPDATE SET amount = NULL`;
+  refresh();
+  return {};
+}
+
+/** Limits one type from this month on, next to any overall limit. */
+export async function setTypeLimit(form: FormData): Promise<ActionResult> {
+  const user = await requireUnlockedUser();
+  const type = typeSchema.safeParse(form.get("type"));
+  if (!type.success) return firstError(type.error);
+  const parsed = limitSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return firstError(parsed.error);
+  const { amount, currency } = parsed.data;
+  await db()`
+    INSERT INTO type_limits (user_id, type, month, amount, currency)
+    VALUES (${user.id}, ${type.data}, date_trunc('month', ${todayInNepal()}::date),
+      ROUND(${amount}::numeric * ${NPR_PER[currency]}::numeric, 2), ${currency})
+    ON CONFLICT (user_id, type, month) DO UPDATE SET amount = EXCLUDED.amount, currency = EXCLUDED.currency`;
+  refresh();
+  return {};
+}
+
+/** Ends a type's limit from this month on. */
+export async function removeTypeLimit(type: string): Promise<ActionResult> {
+  const user = await requireUnlockedUser();
+  const parsed = typeSchema.safeParse(type);
+  if (!parsed.success) return firstError(parsed.error);
+  await db()`
+    INSERT INTO type_limits (user_id, type, month, amount)
+    VALUES (${user.id}, ${parsed.data}, date_trunc('month', ${todayInNepal()}::date), NULL)
+    ON CONFLICT (user_id, type, month) DO UPDATE SET amount = NULL`;
   refresh();
   return {};
 }

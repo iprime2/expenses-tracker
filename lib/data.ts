@@ -180,6 +180,17 @@ export async function getLimit(userId: number, month: string): Promise<Limit | n
   return row?.amount ? { amount: Number(row.amount), currency: row.currency } : null;
 }
 
+/** The limits on single types in a month: for each type, the latest one set by then. */
+export async function getTypeLimits(userId: number, month: string): Promise<{ type: string; limit: Limit }[]> {
+  const rows = await db()`
+    SELECT DISTINCT ON (type) type, amount, currency FROM type_limits
+    WHERE user_id = ${userId} AND month <= ${`${month}-01`}::date
+    ORDER BY type, month DESC`;
+  return rows
+    .filter((r) => r.amount)
+    .map((r) => ({ type: r.type, limit: { amount: Number(r.amount), currency: r.currency } }));
+}
+
 /** Months with anything in the main tracker, newest first. */
 export async function getMonths(userId: number): Promise<string[]> {
   const rows = await db()`

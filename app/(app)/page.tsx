@@ -5,10 +5,11 @@ import { MoneyLeft, TripCard } from "@/components/overview-cards";
 import { DayLines } from "@/components/passbook";
 import { MonthCalendar } from "@/components/spending-calendar";
 import { StartHere } from "@/components/start-here";
+import { TypeLimits } from "@/components/type-limits";
 import { TypeBreakdown } from "@/components/type-breakdown";
 import { Button } from "@/components/ui/button";
 import { getMoney } from "@/lib/currency";
-import { getAllBanks, getEverydayTotals, getLimit, getTrackerDays, getTrips } from "@/lib/data";
+import { getAllBanks, getEverydayTotals, getLimit, getTrackerDays, getTrips, getTypeLimits } from "@/lib/data";
 import {
   addDays,
   calendarDays,
@@ -50,12 +51,13 @@ export default async function OverviewPage({ searchParams }: PageProps<"/">) {
     ? addDays(dayOfMonthIn(previous, Number(today.slice(8))), 1)
     : previousRange.to;
 
-  const [allBanks, trips, items, before, limit] = await Promise.all([
+  const [allBanks, trips, items, before, limit, typeLimits] = await Promise.all([
     getAllBanks(user.id),
     getTrips(user.id),
     getTrackerDays(user.id, null, { month }, MONTH_LIMIT),
     getEverydayTotals(user.id, previousRange.from, previousUntil),
     getLimit(user.id, month),
+    getTypeLimits(user.id, month),
   ]);
   const banks = allBanks.filter((bank) => bank.tripId === null);
   // Linked trips are already in the total.
@@ -127,11 +129,16 @@ export default async function OverviewPage({ searchParams }: PageProps<"/">) {
       />
 
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2">
-        {/* These are today's balances, so they would mislead next to an earlier month. */}
-        {isCurrent && (
-          <div className="space-y-4">
-            <MoneyLeft banks={banks} />
-            {tripCard}
+        {(isCurrent || typeLimits.length > 0) && (
+          <div className="space-y-8">
+            <TypeLimits limits={typeLimits} spent={byType} month={month} today={today} />
+            {/* These are today's balances, so they would mislead next to an earlier month. */}
+            {isCurrent && (
+              <div className="space-y-4">
+                <MoneyLeft banks={banks} />
+                {tripCard}
+              </div>
+            )}
           </div>
         )}
         {types.length > 0 && (
