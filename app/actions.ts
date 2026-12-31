@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { z } from "zod";
 import { NPR_PER, type Currency } from "@/lib/constants";
-import { saveCurrency } from "@/lib/currency";
+import { showCurrency, showDefaultCurrency } from "@/lib/currency";
 import { db } from "@/lib/db";
 import { todayInNepal } from "@/lib/format";
 import { setInitialPin, verifyPin } from "@/lib/pin";
@@ -43,6 +43,7 @@ export async function submitPin(form: FormData): Promise<ActionResult> {
   }
 
   await unlock(user.id);
+  await showDefaultCurrency();
   redirect("/");
 }
 
@@ -56,12 +57,24 @@ export async function signOut() {
   redirect("/login");
 }
 
-/** Chooses which currency this device shows amounts in. Stored amounts don't change. */
+/** Shows amounts in either currency for now, on this device. Stored amounts don't change. */
 export async function setCurrency(currency: Currency): Promise<ActionResult> {
-  await requireUnlockedUser();
+  const user = await requireUnlockedUser();
   const parsed = currencySchema.safeParse(currency);
   if (!parsed.success) return firstError(parsed.error);
-  await saveCurrency(parsed.data);
+  if (parsed.data === user.defaultCurrency) await showDefaultCurrency();
+  else await showCurrency(parsed.data);
+  refresh();
+  return {};
+}
+
+/** Saves the currency the app opens in, on every device, and shows it right away. */
+export async function setDefaultCurrency(currency: Currency): Promise<ActionResult> {
+  const user = await requireUnlockedUser();
+  const parsed = currencySchema.safeParse(currency);
+  if (!parsed.success) return firstError(parsed.error);
+  await db()`UPDATE users SET default_currency = ${parsed.data} WHERE id = ${user.id}`;
+  await showDefaultCurrency();
   refresh();
   return {};
 }

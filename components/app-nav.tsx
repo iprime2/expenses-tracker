@@ -1,6 +1,6 @@
 "use client";
 
-import { ChartNoAxesColumn, CircleUserRound, Landmark, Lock, LogOut, Luggage, Plus, ReceiptText } from "lucide-react";
+import { ChartNoAxesColumn, CircleUserRound, Landmark, Lock, LogOut, Luggage, Plus, ReceiptText, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTransition } from "react";
@@ -118,6 +118,11 @@ export function AccountMenu({ login, compact = false }: { login: string; compact
       </DropdownMenuTrigger>
       <DropdownMenuContent align={compact ? "end" : "start"} className="min-w-44">
         {compact && <DropdownMenuLabel>{login}</DropdownMenuLabel>}
+        <DropdownMenuItem asChild>
+          <Link href="/settings">
+            <Settings /> Settings
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => startTransition(() => lockApp())}>
           <Lock /> Lock
         </DropdownMenuItem>
