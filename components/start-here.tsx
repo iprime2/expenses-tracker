@@ -5,7 +5,7 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 /** Shown while a tracker has no bank to spend from. */
 export function StartHere({ trip }: { trip?: { id: number; name: string } }) {
   return (
-    <Empty className="border">
+    <Empty className="rounded-xl border">
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <Landmark />

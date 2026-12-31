@@ -19,6 +19,9 @@ export function formatMoney(npr: number, currency: Currency, { whole = false } =
   return `${npr < 0 ? "-" : ""}${SYMBOLS[currency]}${digits}`;
 }
 
+/** In place of an amount that is hidden. The same for every amount, so its length says nothing. */
+export const maskedMoney = (currency: Currency) => `${SYMBOLS[currency]}****`;
+
 const short = (n: number) => String(Math.round(n * 10) / 10);
 
 /** An amount without its symbol, short enough for a calendar day: 950, 9,500, 18k, 1.2L. */
@@ -29,6 +32,9 @@ export function formatShort(npr: number, currency: Currency): string {
   if (amount < 9_995_000) return `${short(amount / 100_000)}L`;
   return `${short(amount / 10_000_000)}Cr`;
 }
+
+/** A name cut to what fits on a line or two of a message. */
+export const shorten = (name: string) => (name.length > 28 ? `${name.slice(0, 28).trimEnd()}…` : name);
 
 export const isCurrency = (value: unknown): value is Currency => CURRENCIES.includes(value as Currency);
 

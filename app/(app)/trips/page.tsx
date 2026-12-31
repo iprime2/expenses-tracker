@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PageHeader } from "@/components/page-header";
 import { AddTripButton } from "@/components/trip-actions";
 import { getMoney } from "@/lib/currency";
 import { getTrips } from "@/lib/data";
@@ -15,34 +16,39 @@ export default async function TripsPage() {
 
   return (
     <>
-      <div className="mb-5 flex items-center justify-between gap-4">
-        <h1 className="text-xl font-semibold">Trips</h1>
-        <AddTripButton />
-      </div>
+      <PageHeader title="Trips">
+        {trips.length > 0 && <AddTripButton variant="secondary" className="max-md:hidden" />}
+      </PageHeader>
       {trips.length === 0 ? (
-        <p className="rounded-lg border p-6 text-muted-foreground">
-          Each trip is its own tracker, separate from the main one. Link it to show its total there.
-        </p>
+        <div className="rounded-xl border p-6">
+          <p className="mb-4 text-muted-foreground">
+            Each trip is its own tracker, separate from the main one. Link it to show its total there.
+          </p>
+          <AddTripButton />
+        </div>
       ) : (
-        <ul className="divide-y border-y">
-          {trips.map((trip) => (
-            <li key={trip.id}>
-              <Link
-                href={`/trips/${trip.slug}`}
-                className="-mx-2 flex items-center justify-between gap-4 rounded-md px-2 py-4 transition-colors outline-none hover:bg-card focus-visible:ring-[3px] focus-visible:ring-ring/50"
-              >
-                <span className="min-w-0">
-                  <span className="block truncate text-lg font-medium">{trip.name}</span>
-                  <span className="block text-sm text-muted-foreground">
-                    {trip.firstDate && trip.lastDate ? rangeLabel(trip.firstDate, trip.lastDate) : "No expenses yet"}
-                    {trip.link && ", linked to the main tracker"}
+        <>
+          <ul className="mt-1 md:mt-0">
+            {trips.map((trip) => (
+              <li key={trip.id} className="bleed border-t px-0 last:border-b">
+                <Link
+                  href={`/trips/${trip.slug}`}
+                  className="flex items-center justify-between gap-4 px-4 py-4 transition-colors duration-[80ms] outline-none hover:bg-card focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset active:bg-accent"
+                >
+                  <span className="min-w-0">
+                    <span className="line-clamp-2 text-lg leading-6 font-medium wrap-anywhere">{trip.name}</span>
+                    <span className="block text-sm text-muted-foreground">
+                      {trip.firstDate && trip.lastDate ? rangeLabel(trip.firstDate, trip.lastDate) : "No expenses yet"}
+                      {trip.link && ", linked to the main tracker"}
+                    </span>
                   </span>
-                </span>
-                <span className="shrink-0 text-lg font-medium tabular-nums">{money(trip.total)}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+                  <span className="shrink-0 text-lg font-medium tabular-nums">{money(trip.total)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <AddTripButton variant="secondary" className="mt-4 h-12 w-full text-base md:hidden" />
+        </>
       )}
     </>
   );

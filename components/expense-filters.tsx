@@ -6,7 +6,7 @@ import { useOptimistic, useRef, useState, useTransition } from "react";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { EXPENSE_TYPES } from "@/lib/constants";
-import { monthLabel } from "@/lib/dates";
+import { shortMonthLabel } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import type { Filters } from "@/lib/validation";
 
@@ -51,7 +51,7 @@ export function ExpenseFilters({ filters, banks, months, search = false, day }: 
   }
 
   const select = (name: string, label: string, all: string, options: [string | number, string][]) => (
-    <NativeSelect name={name} aria-label={label} value={selected[name]} onChange={apply} className="h-10 text-base md:text-sm">
+    <NativeSelect name={name} aria-label={label} value={selected[name]} onChange={apply} className="h-11 pr-6 pl-2.5 text-base lg:h-10 lg:text-sm">
       <NativeSelectOption value="">{all}</NativeSelectOption>
       {options.map(([v, text]) => (
         <NativeSelectOption key={v} value={v}>
@@ -74,16 +74,16 @@ export function ExpenseFilters({ filters, banks, months, search = false, day }: 
         else apply();
       }}
       className={cn(
-        "grid grid-cols-2 gap-2 transition-opacity md:flex md:flex-wrap [&_[data-slot=native-select-wrapper]]:w-full md:[&_[data-slot=native-select-wrapper]]:w-40",
-        // Three filters on two columns: the last one fills its row.
-        months && "max-md:[&>[data-slot=native-select-wrapper]:last-child]:col-span-2",
+        "grid grid-cols-2 gap-2 transition-opacity lg:flex lg:[&_[data-slot=native-select-wrapper]]:w-40 [&_[data-slot=native-select-icon]]:right-1.5",
+        // All three on one line, or the last on a line of its own if that is too narrow.
+        months && "min-[360px]:grid-cols-3 max-[359px]:[&>[data-slot=native-select-wrapper]:last-child]:col-span-2",
         pending && "opacity-60",
       )}
     >
       {day && <input type="hidden" name="day" value={day} />}
       {search && (
-        <div className="relative col-span-2 md:w-full">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+        <div className="relative col-span-full lg:w-80">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input
             name="q"
             type="search"
@@ -93,13 +93,13 @@ export function ExpenseFilters({ filters, banks, months, search = false, day }: 
             value={text}
             onChange={(event) => setText(event.target.value)}
             onBlur={() => text.trim() !== (filters.query ?? "") && apply()}
-            className="h-10 pl-9 text-base md:text-sm"
+            className="h-11 pl-9.5 text-base lg:h-10 lg:text-sm"
           />
         </div>
       )}
-      {months && select("month", "Filter by month", "All months", months.map((m) => [m, monthLabel(m)]))}
-      {select("bank", "Filter by bank", "All banks", banks.map((b) => [b.id, b.name]))}
+      {months && select("month", "Filter by month", "All months", months.map((m) => [m, shortMonthLabel(m)]))}
       {select("type", "Filter by type", "All types", EXPENSE_TYPES.map((t) => [t, t]))}
+      {select("bank", "Filter by bank", "All banks", banks.map((b) => [b.id, b.name]))}
     </form>
   );
 }

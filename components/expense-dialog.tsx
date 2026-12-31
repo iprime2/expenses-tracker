@@ -22,7 +22,7 @@ export function useExpenseDialog(): Actions {
 
 type Props = {
   /** Banks of every tracker. The dialog offers only the right one's. */
-  banks: { id: number; name: string; tripId: number | null }[];
+  banks: { id: number; name: string; color: number; tripId: number | null }[];
   trips: { id: number; name: string; slug: string }[];
   names: PastName[];
   children: ReactNode;

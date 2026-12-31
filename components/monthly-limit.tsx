@@ -1,4 +1,5 @@
 import { LimitButton } from "@/components/limit-button";
+import { Meter } from "@/components/meter";
 import { getMoney } from "@/lib/currency";
 import type { Limit } from "@/lib/data";
 import { addDays, dayLabel, monthName, monthRange } from "@/lib/dates";
@@ -11,53 +12,44 @@ type Props = { limit: Limit | null; spent: number; month: string; today: string 
 export async function MonthlyLimit({ limit, spent, month, today }: Props) {
   const money = await getMoney();
   const isCurrent = today.startsWith(month);
-  if (!limit) return isCurrent ? <LimitButton month={monthName(month)} /> : null;
+  if (!limit) {
+    if (!isCurrent) return null;
+    return (
+      // Its row keeps to the page's own margin.
+      <div className="max-[359px]:px-1">
+        <LimitButton month={monthName(month)} />
+      </div>
+    );
+  }
 
   const { left, percentUsed, perDay, elapsed } = limitStatus(limit.amount, spent, month, today);
   const over = left < 0;
   return (
-    <section aria-labelledby="limit">
-      <div className="flex min-h-9 items-center justify-between gap-4">
-        <h2 id="limit" className="font-semibold">
-          {monthName(month)} limit
-        </h2>
-        {isCurrent && <LimitButton month={monthName(month)} limit={limit} />}
+    <section aria-labelledby="limit" className="mt-3.5">
+      <h2 id="limit" className="sr-only">
+        {monthName(month)} limit
+      </h2>
+      <div className="mb-2 flex items-baseline justify-between gap-3 tabular-nums">
+        <p className={over ? "text-destructive" : "text-muted-foreground"}>
+          <span className={cn("font-semibold", !over && "text-foreground")}>
+            {money(Math.abs(left))}
+            {over && " over"}
+          </span>{" "}
+          {!over && "left of "}
+          {money(limit.amount)}
+        </p>
+        <p className="shrink-0 text-muted-foreground">{percentUsed}% used</p>
       </div>
-      <div className="relative mt-2" aria-hidden>
-        <div className="h-3 overflow-hidden rounded-[4px] bg-secondary">
-          <div
-            className={cn("h-full", over ? "bg-destructive" : "bg-primary")}
-            style={{ width: `${Math.min(percentUsed, 100)}%` }}
-          />
+      <Meter spent={spent} limit={limit.amount} elapsed={elapsed} />
+      {isCurrent && (
+        <div className="mt-0.5 flex min-h-6 items-center justify-between gap-4 text-sm">
+          <p className="text-muted-foreground tabular-nums">
+            {perDay !== null &&
+              perDay >= 1 &&
+              `About ${money(perDay, { whole: true })} a day until ${dayLabel(addDays(monthRange(month).to, -1))}.`}
+          </p>
+          <LimitButton month={monthName(month)} limit={limit} />
         </div>
-        {elapsed !== null && (
-          <>
-            <div
-              className="absolute -top-1 h-5 w-0.5 bg-foreground ring-2 ring-background"
-              style={{ left: `${elapsed * 100}%`, transform: `translateX(-${elapsed * 100}%)` }}
-            />
-            {/* Shifted by its own share, so it never runs past either end. */}
-            <div className="mt-2 flex text-xs text-muted-foreground">
-              <span className="relative" style={{ left: `${elapsed * 100}%`, transform: `translateX(-${elapsed * 100}%)` }}>
-                Today
-              </span>
-            </div>
-          </>
-        )}
-      </div>
-      <div className="mt-2 flex flex-wrap justify-between gap-x-4 tabular-nums">
-        <p className={cn(over && "text-destructive")}>
-          {money(Math.abs(left))}{" "}
-          <span className={cn(!over && "text-muted-foreground")}>
-            {over ? "over" : "left of"} {money(limit.amount)}
-          </span>
-        </p>
-        <p className="text-muted-foreground">{percentUsed}% used</p>
-      </div>
-      {perDay !== null && perDay >= 1 && (
-        <p className="mt-1 text-sm text-muted-foreground">
-          You can spend about {money(perDay, { whole: true })} a day until {dayLabel(addDays(monthRange(month).to, -1))}.
-        </p>
       )}
     </section>
   );

@@ -1,9 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { z } from "zod";
-import { NPR_PER, type Currency } from "@/lib/constants";
+import { HIDE_BALANCES_COOKIE, NPR_PER, type Currency } from "@/lib/constants";
 import { showCurrency, showDefaultCurrency } from "@/lib/currency";
 import { db } from "@/lib/db";
 import { todayInNepal } from "@/lib/format";
@@ -66,6 +67,24 @@ export async function setCurrency(currency: Currency): Promise<ActionResult> {
   if (parsed.data === user.defaultCurrency) await showDefaultCurrency();
   else await showCurrency(parsed.data);
   refresh();
+  return {};
+}
+
+/** Remembers on this device whether bank balances are hidden. */
+export async function setBalancesHidden(hidden: boolean): Promise<ActionResult> {
+  await requireUnlockedUser();
+  const store = await cookies();
+  if (hidden === true) {
+    store.set(HIDE_BALANCES_COOKIE, "1", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 365 * 24 * 60 * 60,
+    });
+  } else {
+    store.delete(HIDE_BALANCES_COOKIE);
+  }
   return {};
 }
 

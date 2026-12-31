@@ -10,12 +10,13 @@ Next.js (App Router), Neon Postgres, Tailwind CSS and [shadcn/ui](https://ui.sha
 - **Sign in with GitHub**, then set a 4-digit PIN. GitHub keeps you signed in for 30 days; the
   PIN is asked for again each time the browser is closed, or when you press Lock.
 - Five wrong PINs lock the account for 15 minutes.
-- **Overview** shows one month: the total against last month, a calendar shaded by what each day cost (tap a
-  day for its expenses), the money left in every bank, your latest trip, and spending by type.
+- **Overview** shows one month: the total against last month, what is left of its limit, a calendar shaded by
+  what each day cost (tap a day for its expenses), the money left in every bank, spending by type, limits by
+  type, and your latest trip.
 - **Monthly limit**: set it on the overview to see what's left and how much that is per day. It covers all main
   tracker spending, linked trips included, and carries on every month. Past months keep the limit they had.
 - **Limits by type** work the same way for a single type, such as Food or Shopping.
-- **Expenses** lists everything by day, with search and filters.
+- **Expenses** lists everything by day, with search and filters. Tap a line to edit or delete it.
 - **Trips** are separate trackers for spending you want to follow in detail. Each has its own banks,
   balances and expenses, and nothing in it touches the main tracker (Overview, Expenses and Banks).
   Link a trip and the main tracker shows it as one line that always equals the trip's total and
@@ -32,6 +33,9 @@ Next.js (App Router), Neon Postgres, Tailwind CSS and [shadcn/ui](https://ui.sha
 - **Currency:** Settings, in the account menu, holds your default currency for every device. The
   NPR/INR switch shows the other one until the next unlock. Amounts are stored in NPR and
   converted at Nepal's fixed rate, 1 INR = 1.6 NPR (`lib/constants.ts`).
+
+- **Hide balances**, the eye next to that switch, shows every bank amount as `****` on this device until you
+  press it again. Spending stays visible.
 
 ## Code layout
 

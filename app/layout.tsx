@@ -40,7 +40,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`dark ${anek.variable} ${anekRupee.variable}`}>
       <body className="min-h-dvh font-sans antialiased">
         {children}
-        <Toaster position="top-center" mobileOffset={{ top: "max(1rem, env(safe-area-inset-top))", bottom: "calc(5rem + env(safe-area-inset-bottom))" }} />
+        <Toaster
+          position="top-center"
+          mobileOffset={{ top: "max(1rem, env(safe-area-inset-top))", bottom: "calc(80px + env(safe-area-inset-bottom))" }}
+          toastOptions={{ style: { maxWidth: "calc(100vw - 32px)" } }}
+        />
       </body>
     </html>
   );

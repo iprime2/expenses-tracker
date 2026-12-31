@@ -1,11 +1,11 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { toast } from "sonner";
 import { addTrip, removeTrip, updateTrip } from "@/app/actions";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { ResponsiveDialog } from "@/components/responsive-dialog";
+import { ResponsiveDialog, SheetBody, sheetField, SheetFooter } from "@/components/responsive-dialog";
 import { RowMenu } from "@/components/row-menu";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -21,34 +21,38 @@ function TripForm({ trip, onDone }: { trip?: Pick<Trip, "id" | "name">; onDone?:
     onDone?.();
   });
   return (
-    <form onSubmit={onSubmit} className="grid gap-5">
-      <Field>
-        <FieldLabel htmlFor="trip-name">Trip name</FieldLabel>
-        <Input
-          id="trip-name"
-          name="name"
-          defaultValue={trip?.name}
-          placeholder="Pokhara with family"
-          required
-          maxLength={60}
-          autoComplete="off"
-          ref={focusOnMount}
-          className="h-11 text-base md:text-base"
-        />
-      </Field>
-      {error && <FieldError>{error}</FieldError>}
-      <Button size="lg" className="h-11 text-base" disabled={pending}>
-        {pending ? "Saving…" : trip ? "Save trip" : "Add trip"}
-      </Button>
+    <form onSubmit={onSubmit} className="contents">
+      <SheetBody className="grid gap-5">
+        <Field>
+          <FieldLabel htmlFor="trip-name">Trip name</FieldLabel>
+          <Input
+            id="trip-name"
+            name="name"
+            defaultValue={trip?.name}
+            placeholder="Pokhara with family"
+            required
+            maxLength={60}
+            autoComplete="off"
+            ref={focusOnMount}
+            className={sheetField}
+          />
+        </Field>
+        {error && <FieldError>{error}</FieldError>}
+      </SheetBody>
+      <SheetFooter>
+        <Button size="sheet" disabled={pending}>
+          {pending ? "Saving…" : trip ? "Save trip" : "Add trip"}
+        </Button>
+      </SheetFooter>
     </form>
   );
 }
 
-export function AddTripButton() {
+export function AddTripButton(props: Pick<ComponentProps<typeof Button>, "variant" | "className">) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button size="lg" onClick={() => setOpen(true)}>
+      <Button size="lg" {...props} onClick={() => setOpen(true)}>
         <Plus /> Add trip
       </Button>
       <ResponsiveDialog open={open} onOpenChange={setOpen} title="Add trip">

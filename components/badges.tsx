@@ -17,12 +17,16 @@ export function TypeBadge({ type, className }: { type: string; className?: strin
   );
 }
 
+export function BankIcon({ name, className }: { name: string; className?: string }) {
+  const Icon = /\bcash\b/i.test(name) ? Banknote : Landmark;
+  return <Icon className={className} aria-hidden />;
+}
+
 /** Outlined and round, so it can't be taken for a type. */
 export function BankBadge({ name, color, className }: { name: string; color: number; className?: string }) {
-  const Icon = /\bcash\b/i.test(name) ? Banknote : Landmark;
   return (
     <span className={cn(badge, "rounded-full border border-(--tone)/45", className)} style={tone(bankColor(color))}>
-      <Icon className="size-3.5 shrink-0" aria-hidden />
+      <BankIcon name={name} className="size-3.5 shrink-0" />
       <span className="truncate">{name}</span>
     </span>
   );
