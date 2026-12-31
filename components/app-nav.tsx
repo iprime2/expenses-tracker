@@ -34,7 +34,7 @@ export function SideNav({ login }: { login: string }) {
   const isActive = useIsActive();
   const { add } = useExpenseDialog();
   return (
-    <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r px-3 py-5 md:flex">
+    <aside className="sticky top-0 hidden h-dvh w-52 shrink-0 flex-col border-r px-3 py-5 md:flex">
       <p className="px-3 text-lg font-semibold">Expense Tracker</p>
       <Button size="lg" className="mt-6 justify-start text-base" onClick={() => add()}>
         <Plus /> Add expense
