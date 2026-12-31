@@ -45,6 +45,19 @@ export const limitSchema = z
   })
   .refine((v) => toNPR(Number(v.amount), v.currency) <= MAX_AMOUNT, "Limit is too large");
 
+const bank = (message: string) => z.coerce.number(message).int().positive(message).max(MAX_ID);
+
+export const transferSchema = z
+  .object({
+    amount: amount("Amount").refine((v) => Number(v) > 0, "Amount must be more than 0"),
+    currency: currencySchema,
+    fromBankId: bank("Choose where the money comes from"),
+    toBankId: bank("Choose where the money goes"),
+    date,
+  })
+  .refine((v) => v.fromBankId !== v.toBankId, "Choose two different banks")
+  .refine((v) => toNPR(Number(v.amount), v.currency) <= MAX_AMOUNT, "Amount is too large");
+
 export const tripSchema = z.object({
   name: z.string().trim().min(1, "Enter a trip name").max(60, "Trip name is too long"),
 });

@@ -21,6 +21,7 @@ import {
   parseFilters,
   parseLimit,
   pinSchema,
+  transferSchema,
   tripLinkSchema,
 } from "@/lib/validation";
 
@@ -180,6 +181,16 @@ describe("validation", () => {
   it("ignores a day that isn't a date", () => {
     expect(parseDay("2026-12-29")).toBe("2026-12-29");
     expect([parseDay("2026-02-30"), parseDay("x"), parseDay(undefined)]).toEqual([null, null, null]);
+  });
+
+  it("checks a move between banks", () => {
+    const move = { amount: "5000", currency: "NPR", fromBankId: "3", toBankId: "4", date: "2026-12-31" };
+    expect(transferSchema.safeParse(move).data).toMatchObject({ fromBankId: 3, toBankId: 4, amount: "5000" });
+    const message = (change: object) => transferSchema.safeParse({ ...move, ...change }).error?.issues[0]?.message;
+    expect(message({ toBankId: "3" })).toBe("Choose two different banks");
+    expect(message({ toBankId: "" })).toBe("Choose where the money goes");
+    expect(message({ amount: "0" })).toBe("Amount must be more than 0");
+    expect(message({ amount: "9999999999", currency: "INR" })).toBe("Amount is too large");
   });
 
   it("checks a monthly limit", () => {

@@ -1,17 +1,18 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
+import { ArrowLeftRight, Plus, Trash2 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { addDeposit, removeDeposit } from "@/app/actions";
+import { addDeposit, addTransfer, removeDeposit, removeTransfer, type ActionResult } from "@/app/actions";
 import { AmountField } from "@/components/amount-field";
 import { useCurrency } from "@/components/currency";
 import { ResponsiveDialog } from "@/components/responsive-dialog";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useSubmit } from "@/hooks/use-submit";
-import type { Bank, Deposit } from "@/lib/data";
+import type { Bank } from "@/lib/data";
 import { dateLabel } from "@/lib/dates";
 import { todayInNepal } from "@/lib/format";
 
@@ -58,19 +59,137 @@ function MoneyForm({ bank, onDone }: { bank: Bank; onDone: () => void }) {
   );
 }
 
-/** The total added, which opens the entries behind it. */
-export function MoneyAdded({ bank }: { bank: Bank }) {
-  const { money } = useCurrency();
+/** Moves money from this bank to another one of its tracker. */
+export function MoveMoney({ bank, banks }: { bank: Bank; banks: Bank[] }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="link" className="px-0 tabular-nums" onClick={() => setOpen(true)}>
-        {money(bank.added)} added
+      <Button variant="secondary" aria-label={`Move money from ${bank.name}`} onClick={() => setOpen(true)}>
+        <ArrowLeftRight /> Move money
       </Button>
-      <ResponsiveDialog open={open} onOpenChange={setOpen} title={`Money added to ${bank.name}`}>
+      <ResponsiveDialog
+        open={open}
+        onOpenChange={setOpen}
+        title="Move money"
+        description="Changes both balances. It doesn’t count as spending."
+      >
+        <MoveForm from={bank} banks={banks} onDone={() => setOpen(false)} />
+      </ResponsiveDialog>
+    </>
+  );
+}
+
+function MoveForm({ from, banks, onDone }: { from: Bank; banks: Bank[]; onDone: () => void }) {
+  const others = banks.filter(({ id }) => id !== from.id);
+  const [fromId, setFromId] = useState(String(from.id));
+  // With only two banks there is nothing to choose.
+  const [toId, setToId] = useState(others.length === 1 ? String(others[0]!.id) : "");
+  const nameOf = (id: string) => banks.find((bank) => String(bank.id) === id)?.name;
+  const { error, pending, onSubmit } = useSubmit(addTransfer, () => {
+    toast.success(`Moved money from ${nameOf(fromId)} to ${nameOf(toId)}`);
+    onDone();
+  });
+
+  // Choosing the bank on the other side swaps the two.
+  function chooseFrom(id: string) {
+    if (id === toId) setToId(fromId);
+    setFromId(id);
+  }
+  function chooseTo(id: string) {
+    if (id === fromId) setFromId(toId || String(others.find((bank) => String(bank.id) !== id)?.id ?? ""));
+    setToId(id);
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="grid gap-5 [&_[data-slot=native-select-wrapper]]:w-full">
+      <AmountField name="amount" label="Amount" min="0.01" autoFocus />
+      <div className="grid grid-cols-2 gap-4">
+        <BankSelect name="fromBankId" label="From" banks={banks} value={fromId} onChange={chooseFrom} />
+        <BankSelect name="toBankId" label="To" banks={banks} value={toId} onChange={chooseTo} />
+      </div>
+      <Field>
+        <FieldLabel htmlFor="move-date">Date</FieldLabel>
+        <Input id="move-date" name="date" type="date" defaultValue={todayInNepal()} required className={control} />
+      </Field>
+      {error && <FieldError>{error}</FieldError>}
+      <Button size="lg" className="h-11 text-base" disabled={pending}>
+        {pending ? "Saving…" : "Move money"}
+      </Button>
+    </form>
+  );
+}
+
+type BankSelectProps = {
+  name: string;
+  label: string;
+  banks: Bank[];
+  value: string;
+  onChange: (id: string) => void;
+};
+
+function BankSelect({ name, label, banks, value, onChange }: BankSelectProps) {
+  const { money } = useCurrency();
+  const chosen = banks.find((bank) => String(bank.id) === value);
+  return (
+    <Field>
+      <FieldLabel htmlFor={name}>{label}</FieldLabel>
+      <NativeSelect
+        id={name}
+        name={name}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        required
+        aria-describedby={`${name}-balance`}
+        className={`${control} invalid:text-muted-foreground`}
+      >
+        <NativeSelectOption value="" disabled>
+          Choose a bank
+        </NativeSelectOption>
+        {banks.map((bank) => (
+          <NativeSelectOption key={bank.id} value={bank.id}>
+            {bank.name}
+          </NativeSelectOption>
+        ))}
+      </NativeSelect>
+      <FieldDescription id={`${name}-balance`} className="tabular-nums">
+        {chosen && `Has ${money(chosen.remaining)}`}
+      </FieldDescription>
+    </Field>
+  );
+}
+
+type Entry = { key: string; label: string; date: string; amount: number; remove: () => Promise<ActionResult> };
+
+/** Everything put into a bank or moved in or out of it. Spending is listed with the expenses. */
+export function MoneyHistory({ bank }: { bank: Bank }) {
+  const [open, setOpen] = useState(false);
+  const entries: Entry[] = [
+    ...bank.deposits.map((deposit) => ({
+      key: `deposit-${deposit.id}`,
+      label: deposit.note || "Money added",
+      date: deposit.date,
+      amount: deposit.amount,
+      remove: () => removeDeposit(deposit.id),
+    })),
+    ...bank.transfers.map(({ id, amount, date, incoming, other }) => ({
+      key: `transfer-${id}`,
+      label: `${incoming ? "From" : "To"} ${other ?? "a removed bank"}`,
+      date,
+      amount: incoming ? amount : -amount,
+      remove: () => removeTransfer(id),
+    })),
+  ].sort((a, b) => b.date.localeCompare(a.date));
+  if (entries.length === 0) return null;
+
+  return (
+    <>
+      <Button variant="link" aria-label={`History of ${bank.name}`} className="px-0" onClick={() => setOpen(true)}>
+        History
+      </Button>
+      <ResponsiveDialog open={open} onOpenChange={setOpen} title={`Money in and out of ${bank.name}`}>
         <ul className="-my-2 max-h-[60dvh] divide-y overflow-y-auto">
-          {bank.deposits.map((deposit) => (
-            <DepositRow key={deposit.id} deposit={deposit} onLastRemoved={bank.deposits.length === 1 ? () => setOpen(false) : undefined} />
+          {entries.map(({ key, ...entry }) => (
+            <EntryRow key={key} {...entry} onLastRemoved={entries.length === 1 ? () => setOpen(false) : undefined} />
           ))}
         </ul>
       </ResponsiveDialog>
@@ -78,17 +197,17 @@ export function MoneyAdded({ bank }: { bank: Bank }) {
   );
 }
 
-function DepositRow({ deposit, onLastRemoved }: { deposit: Deposit; onLastRemoved?: () => void }) {
+function EntryRow({ label, date, amount, remove, onLastRemoved }: Omit<Entry, "key"> & { onLastRemoved?: () => void }) {
   const { money } = useCurrency();
   const [confirming, setConfirming] = useState(false);
   const [pending, startTransition] = useTransition();
-  const label = deposit.note || "Money added";
+  const signed = `${amount > 0 ? "+" : ""}${money(amount)}`;
 
-  function remove() {
+  function confirm() {
     startTransition(async () => {
-      const result = await removeDeposit(deposit.id);
+      const result = await remove();
       if (result.error) return void toast.error(result.error);
-      toast.success(`Deleted ${money(deposit.amount)}`);
+      toast.success(`Deleted ${label}, ${money(Math.abs(amount))}`);
       onLastRemoved?.();
     });
   }
@@ -97,16 +216,16 @@ function DepositRow({ deposit, onLastRemoved }: { deposit: Deposit; onLastRemove
     <li className="flex min-h-15 items-center gap-3 py-2">
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium">{label}</p>
-        <p className="text-sm text-muted-foreground">{dateLabel(deposit.date)}</p>
+        <p className="text-sm text-muted-foreground">{dateLabel(date)}</p>
       </div>
-      <p className="font-medium tabular-nums">{money(deposit.amount)}</p>
+      <p className="font-medium tabular-nums">{signed}</p>
       {/* A second press instead of another dialog on top of this one. */}
       {confirming ? (
-        <Button variant="destructive" autoFocus onClick={remove} onBlur={() => !pending && setConfirming(false)} disabled={pending}>
+        <Button variant="destructive" autoFocus onClick={confirm} onBlur={() => !pending && setConfirming(false)} disabled={pending}>
           {pending ? "Deleting…" : "Delete"}
         </Button>
       ) : (
-        <Button variant="ghost" size="icon-lg" aria-label={`Delete ${label}, ${money(deposit.amount)}`} className="text-muted-foreground" onClick={() => setConfirming(true)}>
+        <Button variant="ghost" size="icon-lg" aria-label={`Delete ${label}, ${signed}`} className="text-muted-foreground" onClick={() => setConfirming(true)}>
           <Trash2 />
         </Button>
       )}

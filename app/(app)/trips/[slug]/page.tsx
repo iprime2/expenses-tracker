@@ -95,7 +95,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
                 {banks.map((bank) => (
-                  <BankCard key={bank.id} bank={bank} />
+                  <BankCard key={bank.id} bank={bank} banks={banks} />
                 ))}
               </div>
             </section>
