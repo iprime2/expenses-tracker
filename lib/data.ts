@@ -9,6 +9,17 @@ import type { Filters } from "./validation";
 /** Money put into a bank after it was added. */
 export type Deposit = { id: number; amount: number; note: string; date: string };
 
+/** Money moved between a bank and another one of its tracker, seen from the first. */
+export type Transfer = {
+  id: number;
+  amount: number;
+  date: string;
+  /** True if the money came in, false if it went out. */
+  incoming: boolean;
+  /** The other bank, or null if it has been removed. */
+  other: string | null;
+};
+
 export type Bank = {
   id: number;
   /** The trip it belongs to, or null for the main tracker. */
@@ -20,6 +31,10 @@ export type Bank = {
   /** Newest first. `added` is their total. */
   deposits: Deposit[];
   added: number;
+  /** Newest first. */
+  transfers: Transfer[];
+  movedIn: number;
+  movedOut: number;
   spent: number;
   remaining: number;
   expenseCount: number;
@@ -67,8 +82,8 @@ export type TrackerDay = { date: string; total: number; trips: LinkedTrip[]; exp
 export const getAllBanks = cache(async (userId: number): Promise<Bank[]> => {
   const rows = await db()`
     SELECT b.id, b.trip_id, b.name, b.initial_balance, b.currency,
-      d.deposits, d.added, e.spent, e.expense_count,
-      b.initial_balance + d.added - e.spent AS remaining
+      d.deposits, d.added, m.transfers, m.moved_in, m.moved_out, e.spent, e.expense_count,
+      b.initial_balance + d.added + m.moved_in - m.moved_out - e.spent AS remaining
     FROM banks b
     CROSS JOIN LATERAL (
       SELECT COALESCE(SUM(amount), 0) AS spent, COUNT(*)::int AS expense_count
@@ -83,6 +98,22 @@ export const getAllBanks = cache(async (userId: number): Promise<Bank[]> => {
         ) AS deposits
       FROM deposits WHERE bank_id = b.id
     ) d
+    CROSS JOIN LATERAL (
+      SELECT COALESCE(SUM(t.amount) FILTER (WHERE t.to_bank_id = b.id), 0) AS moved_in,
+        COALESCE(SUM(t.amount) FILTER (WHERE t.from_bank_id = b.id), 0) AS moved_out,
+        COALESCE(
+          json_agg(json_build_object('id', t.id, 'amount', t.amount, 'date', t.date,
+              'incoming', COALESCE(t.to_bank_id = b.id, false), 'other', o.name)
+            ORDER BY t.date DESC, t.id DESC),
+          '[]'
+        ) AS transfers
+      FROM (
+        SELECT * FROM transfers WHERE from_bank_id = b.id
+        UNION ALL
+        SELECT * FROM transfers WHERE to_bank_id = b.id
+      ) t
+      LEFT JOIN banks o ON o.id = CASE WHEN t.to_bank_id = b.id THEN t.from_bank_id ELSE t.to_bank_id END
+    ) m
     WHERE b.user_id = ${userId}
     ORDER BY b.id`;
   return rows.map((r) => ({
@@ -93,6 +124,9 @@ export const getAllBanks = cache(async (userId: number): Promise<Bank[]> => {
     currency: r.currency,
     deposits: r.deposits,
     added: Number(r.added),
+    transfers: r.transfers,
+    movedIn: Number(r.moved_in),
+    movedOut: Number(r.moved_out),
     spent: Number(r.spent),
     remaining: Number(r.remaining),
     expenseCount: r.expense_count,

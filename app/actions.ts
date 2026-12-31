@@ -10,7 +10,7 @@ import { todayInNepal } from "@/lib/format";
 import { setInitialPin, verifyPin } from "@/lib/pin";
 import { endSession, getUser, lock, requireUnlockedUser, unlock } from "@/lib/session";
 import { slugify } from "@/lib/slug";
-import { bankSchema, currencySchema, depositSchema, expenseSchema, idSchema, limitSchema, pinSchema, tripLinkSchema, tripSchema, typeSchema } from "@/lib/validation";
+import { bankSchema, currencySchema, depositSchema, expenseSchema, idSchema, limitSchema, pinSchema, transferSchema, tripLinkSchema, tripSchema, typeSchema } from "@/lib/validation";
 
 export type ActionResult = { error?: string };
 
@@ -144,6 +144,33 @@ export async function removeDeposit(depositId: number): Promise<ActionResult> {
   await db()`
     DELETE FROM deposits d USING banks b
     WHERE d.id = ${id.data} AND b.id = d.bank_id AND b.user_id = ${user.id}`;
+  refresh();
+  return {};
+}
+
+/** Moves money between two banks of one tracker. One row changes both balances, and nothing is spent. */
+export async function addTransfer(form: FormData): Promise<ActionResult> {
+  const user = await requireUnlockedUser();
+  const parsed = transferSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return firstError(parsed.error);
+
+  const { amount, currency, fromBankId, toBankId, date } = parsed.data;
+  const rows = await db()`
+    INSERT INTO transfers (user_id, from_bank_id, to_bank_id, amount, date)
+    SELECT ${user.id}, f.id, t.id, ROUND(${amount}::numeric * ${NPR_PER[currency]}::numeric, 2), ${date}::date
+    FROM banks f JOIN banks t ON t.user_id = f.user_id AND t.trip_id IS NOT DISTINCT FROM f.trip_id
+    WHERE f.id = ${fromBankId} AND t.id = ${toBankId} AND f.user_id = ${user.id}
+    RETURNING id`;
+  refresh();
+  return rows.length ? {} : { error: "One of these banks no longer exists." };
+}
+
+/** Undoes a move, which changes both balances back. */
+export async function removeTransfer(transferId: number): Promise<ActionResult> {
+  const user = await requireUnlockedUser();
+  const id = idSchema.safeParse(transferId);
+  if (!id.success) return { error: "Invalid entry" };
+  await db()`DELETE FROM transfers WHERE id = ${id.data} AND user_id = ${user.id}`;
   refresh();
   return {};
 }

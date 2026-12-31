@@ -51,6 +51,25 @@ CREATE TABLE IF NOT EXISTS deposits (
 
 CREATE INDEX IF NOT EXISTS deposits_bank_idx ON deposits (bank_id);
 
+-- Money moved between two banks of the same tracker, such as cash from an ATM. Never an expense.
+-- Removing one of the banks keeps the row, so the other bank's balance doesn't change.
+CREATE TABLE IF NOT EXISTS transfers (
+  id SERIAL PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  from_bank_id INT REFERENCES banks(id) ON DELETE SET NULL,
+  to_bank_id INT REFERENCES banks(id) ON DELETE SET NULL,
+  amount NUMERIC(12,2) NOT NULL CHECK (amount > 0),
+  date DATE NOT NULL DEFAULT CURRENT_DATE,
+  created_at TIMESTAMP DEFAULT NOW(),
+  CHECK (from_bank_id <> to_bank_id)
+);
+
+CREATE INDEX IF NOT EXISTS transfers_from_idx ON transfers (from_bank_id);
+
+CREATE INDEX IF NOT EXISTS transfers_to_idx ON transfers (to_bank_id);
+
+CREATE INDEX IF NOT EXISTS transfers_user_idx ON transfers (user_id);
+
 -- What the main tracker should stay under. A row counts from its month until the next row, so
 -- changing the limit leaves earlier months as they were. A NULL amount means no limit from then on.
 CREATE TABLE IF NOT EXISTS monthly_limits (

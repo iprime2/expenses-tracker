@@ -23,7 +23,8 @@ Next.js (App Router), Neon Postgres, Tailwind CSS and [shadcn/ui](https://ui.sha
   linked. Removing a trip deletes its banks and expenses, after a warning.
 - **Banks** hold an initial balance for one tracker, the main one or a trip. Removing one also
   deletes its expenses, after a warning. **Add money** tops a bank up and keeps a dated record; it
-  raises the balance and never counts as spending.
+  raises the balance and never counts as spending. Cash is a bank too: **Move money** records an ATM
+  withdrawal or any move between two banks of the same tracker, which isn't spending either.
 - **Currency:** the NPR/INR switch changes how every amount is shown. Amounts are stored in NPR and
   converted at Nepal's fixed rate, 1 INR = 1.6 NPR (`lib/constants.ts`).
 
