@@ -146,11 +146,13 @@ export async function addDeposit(bankId: number, form: FormData): Promise<Action
   if (!id.success) return { error: "Invalid bank" };
   if (!parsed.success) return firstError(parsed.error);
 
-  const { amount, currency, note, date } = parsed.data;
+  const { amount, currency, note, date, requestId = null } = parsed.data;
   const rows = await db()`
-    INSERT INTO deposits (bank_id, amount, note, date)
-    SELECT id, ROUND(${amount}::numeric * ${NPR_PER[currency]}::numeric, 2), ${note}, ${date}::date
+    INSERT INTO deposits (bank_id, amount, note, date, request_id)
+    SELECT id, ROUND(${amount}::numeric * ${NPR_PER[currency]}::numeric, 2), ${note}, ${date}::date, ${requestId}::uuid
     FROM banks WHERE id = ${id.data} AND user_id = ${user.id}
+    ON CONFLICT (request_id) DO UPDATE SET amount = EXCLUDED.amount, note = EXCLUDED.note, date = EXCLUDED.date
+      WHERE deposits.bank_id = EXCLUDED.bank_id
     RETURNING id`;
   refresh();
   return rows.length ? {} : { error: "That bank no longer exists." };
@@ -173,12 +175,15 @@ export async function addTransfer(form: FormData): Promise<ActionResult> {
   const parsed = transferSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return firstError(parsed.error);
 
-  const { amount, currency, fromBankId, toBankId, date } = parsed.data;
+  const { amount, currency, fromBankId, toBankId, date, requestId = null } = parsed.data;
   const rows = await db()`
-    INSERT INTO transfers (user_id, from_bank_id, to_bank_id, amount, date)
-    SELECT ${user.id}, f.id, t.id, ROUND(${amount}::numeric * ${NPR_PER[currency]}::numeric, 2), ${date}::date
+    INSERT INTO transfers (user_id, from_bank_id, to_bank_id, amount, date, request_id)
+    SELECT ${user.id}, f.id, t.id, ROUND(${amount}::numeric * ${NPR_PER[currency]}::numeric, 2), ${date}::date, ${requestId}::uuid
     FROM banks f JOIN banks t ON t.user_id = f.user_id AND t.trip_id IS NOT DISTINCT FROM f.trip_id
     WHERE f.id = ${fromBankId} AND t.id = ${toBankId} AND f.user_id = ${user.id}
+    ON CONFLICT (request_id) DO UPDATE SET from_bank_id = EXCLUDED.from_bank_id, to_bank_id = EXCLUDED.to_bank_id,
+      amount = EXCLUDED.amount, date = EXCLUDED.date
+      WHERE transfers.user_id = EXCLUDED.user_id
     RETURNING id`;
   refresh();
   return rows.length ? {} : { error: "One of these banks no longer exists." };
@@ -256,13 +261,17 @@ export async function addExpense(form: FormData): Promise<ActionResult> {
   const parsed = expenseSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return firstError(parsed.error);
 
-  const { name, amount, currency, bankId, type, date } = parsed.data;
+  const { name, amount, currency, bankId, type, date, requestId = null } = parsed.data;
   const rows = await db()`
-    INSERT INTO expenses (user_id, bank_id, trip_id, name, amount, currency, type, date)
+    INSERT INTO expenses (user_id, bank_id, trip_id, name, amount, currency, type, date, request_id)
     SELECT ${user.id}, b.id, b.trip_id, ${name},
-      ROUND(${amount}::numeric * ${NPR_PER[currency]}::numeric, 2), ${currency}, ${type}, ${date}::date
+      ROUND(${amount}::numeric * ${NPR_PER[currency]}::numeric, 2), ${currency}, ${type}, ${date}::date, ${requestId}::uuid
     FROM banks b
     WHERE b.id = ${bankId} AND b.user_id = ${user.id}
+    ON CONFLICT (request_id) DO UPDATE SET bank_id = EXCLUDED.bank_id, trip_id = EXCLUDED.trip_id,
+      name = EXCLUDED.name, amount = EXCLUDED.amount, currency = EXCLUDED.currency, type = EXCLUDED.type,
+      date = EXCLUDED.date
+      WHERE expenses.user_id = EXCLUDED.user_id
     RETURNING id`;
   refresh();
   return rows.length ? {} : { error: "That bank no longer exists. Choose another." };

@@ -21,6 +21,9 @@ export const pinSchema = z.string().regex(/^\d{4}$/, "PIN must be exactly 4 digi
 
 const date = z.iso.date("Enter a valid date").refine((v) => /^20\d{2}/.test(v), "Check the year");
 
+/** The same for every try at saving one form, so a repeated try can't add a second row. */
+const requestId = z.uuid("Reload the page and try again").optional();
+
 export const bankSchema = z
   .object({
     name: z.string().trim().min(1, "Enter a bank name").max(60, "Bank name is too long"),
@@ -35,6 +38,7 @@ export const depositSchema = z
     currency: currencySchema,
     note: z.string().trim().max(120, "Note is too long"),
     date,
+    requestId,
   })
   .refine((v) => toNPR(Number(v.amount), v.currency) <= MAX_AMOUNT, "Amount is too large");
 
@@ -54,6 +58,7 @@ export const transferSchema = z
     fromBankId: bank("Choose where the money comes from"),
     toBankId: bank("Choose where the money goes"),
     date,
+    requestId,
   })
   .refine((v) => v.fromBankId !== v.toBankId, "Choose two different banks")
   .refine((v) => toNPR(Number(v.amount), v.currency) <= MAX_AMOUNT, "Amount is too large");
@@ -78,6 +83,7 @@ export const expenseSchema = z
     type,
     bankId: z.coerce.number("Choose a bank").int().positive("Choose a bank").max(MAX_ID),
     date,
+    requestId,
   })
   .refine((v) => toNPR(Number(v.amount), v.currency) <= MAX_AMOUNT, "Amount is too large");
 

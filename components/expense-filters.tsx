@@ -69,7 +69,9 @@ export function ExpenseFilters({ filters, banks, months, search = false, day }: 
       aria-busy={pending}
       onSubmit={(event) => {
         event.preventDefault();
-        apply();
+        // On a phone this puts the keyboard away, off the results. Leaving the field applies the search.
+        if (window.matchMedia("(pointer: coarse)").matches) (document.activeElement as HTMLElement | null)?.blur();
+        else apply();
       }}
       className={cn(
         "grid grid-cols-2 gap-2 transition-opacity md:flex md:flex-wrap [&_[data-slot=native-select-wrapper]]:w-full md:[&_[data-slot=native-select-wrapper]]:w-40",
@@ -85,6 +87,7 @@ export function ExpenseFilters({ filters, banks, months, search = false, day }: 
           <Input
             name="q"
             type="search"
+            enterKeyHint="search"
             aria-label="Search by name"
             placeholder="Search by name"
             value={text}

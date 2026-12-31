@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
+import { LinkIcon } from "@/components/link-icon";
 import { MonthlyLimit } from "@/components/monthly-limit";
 import { MoneyLeft, TripCard } from "@/components/overview-cards";
 import { DayLines } from "@/components/passbook";
@@ -164,7 +165,7 @@ function MonthLink({ month, label, icon }: { month: string; label: string; icon:
   return (
     <Button asChild variant="ghost" size="icon-lg" className="text-muted-foreground">
       <Link href={`/?month=${month}`} aria-label={label} scroll={false}>
-        {icon}
+        <LinkIcon>{icon}</LinkIcon>
       </Link>
     </Button>
   );

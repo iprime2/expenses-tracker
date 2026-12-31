@@ -29,6 +29,7 @@ export const metadata: Metadata = {
   title: { default: "Expense Tracker", template: "%s | Expense Tracker" },
   description: "Personal expense tracker",
   robots: { index: false },
+  appleWebApp: { capable: true, title: "Expenses", statusBarStyle: "black" },
 };
 
 export const viewport: Viewport = { themeColor: "#0f1f1a", viewportFit: "cover" };
@@ -38,7 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`dark ${anek.variable} ${anekRupee.variable}`}>
       <body className="min-h-dvh font-sans antialiased">
         {children}
-        <Toaster position="top-center" />
+        <Toaster position="top-center" mobileOffset={{ top: "max(1rem, env(safe-area-inset-top))" }} />
       </body>
     </html>
   );

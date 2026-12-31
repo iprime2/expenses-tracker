@@ -12,6 +12,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useSubmit } from "@/hooks/use-submit";
+import { attempt } from "@/lib/attempt";
 import type { Bank } from "@/lib/data";
 import { dateLabel } from "@/lib/dates";
 import { todayInNepal } from "@/lib/format";
@@ -205,7 +206,7 @@ function EntryRow({ label, date, amount, remove, onLastRemoved }: Omit<Entry, "k
 
   function confirm() {
     startTransition(async () => {
-      const result = await remove();
+      const result = await attempt(remove);
       if (result.error) return void toast.error(result.error);
       toast.success(`Deleted ${label}, ${money(Math.abs(amount))}`);
       onLastRemoved?.();

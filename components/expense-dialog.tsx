@@ -33,19 +33,24 @@ export function ExpenseDialogProvider({ banks, trips, children }: Props) {
   const [open, setOpen] = useState(false);
   const [expense, setExpense] = useState<Expense>();
   const [date, setDate] = useState<string>();
-
-  const show = useCallback((next?: Expense, on?: string) => {
-    setExpense(next);
-    setDate(on);
-    setOpen(true);
-  }, []);
-  const actions = useMemo(() => ({ add: (on?: string) => show(undefined, on), edit: (next: Expense) => show(next) }), [show]);
+  // Fixed when the dialog opens, so going back a page can't move the entry to another tracker.
+  const [tripId, setTripId] = useState<number | null>(null);
 
   // New expenses go to the trip whose page is open, or else to the main tracker.
-  const trip = expense
-    ? trips.find(({ id }) => id === expense.tripId)
-    : trips.find(({ slug }) => pathname === `/trips/${slug}`);
-  const trackerBanks = banks.filter(({ tripId }) => tripId === (trip?.id ?? null));
+  const pageTripId = trips.find(({ slug }) => pathname === `/trips/${slug}`)?.id ?? null;
+  const show = useCallback(
+    (next?: Expense, on?: string) => {
+      setExpense(next);
+      setDate(on);
+      setTripId(next ? next.tripId : pageTripId);
+      setOpen(true);
+    },
+    [pageTripId],
+  );
+  const actions = useMemo(() => ({ add: (on?: string) => show(undefined, on), edit: (next: Expense) => show(next) }), [show]);
+
+  const trip = trips.find(({ id }) => id === tripId);
+  const trackerBanks = banks.filter((bank) => bank.tripId === tripId);
   const needsBank = trackerBanks.length === 0;
 
   return (
@@ -68,6 +73,7 @@ export function ExpenseDialogProvider({ banks, trips, children }: Props) {
         ) : (
           <ExpenseForm
             banks={trackerBanks}
+            tripId={tripId}
             expense={expense}
             date={date}
             onDone={() => setOpen(false)}

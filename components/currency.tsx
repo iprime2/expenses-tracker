@@ -3,6 +3,7 @@
 import { createContext, use, useOptimistic, useTransition, type ReactNode } from "react";
 import { toast } from "sonner";
 import { setCurrency } from "@/app/actions";
+import { attempt } from "@/lib/attempt";
 import { CURRENCIES, type Currency } from "@/lib/constants";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -29,7 +30,7 @@ export function CurrencySwitch({ className }: { className?: string }) {
     if (next === selected) return;
     startTransition(async () => {
       setSelected(next);
-      const result = await setCurrency(next);
+      const result = await attempt(() => setCurrency(next));
       if (result.error) toast.error(result.error);
     });
   }
@@ -48,7 +49,7 @@ export function CurrencySwitch({ className }: { className?: string }) {
           aria-pressed={option === selected}
           onClick={() => choose(option)}
           className={cn(
-            "h-8 rounded-[5px] px-3 font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50",
+            "h-8 rounded-[5px] px-3 pointer-coarse:h-10 font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50",
             option === selected && "bg-secondary text-foreground",
           )}
         >

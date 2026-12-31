@@ -4,6 +4,7 @@ import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { useState, useTransition } from "react";
 import { submitPin } from "@/app/actions";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+import { attempt } from "@/lib/attempt";
 
 /** Submits on the fourth digit. A new PIN is asked for twice. */
 export function PinForm({ isNew }: { isNew: boolean }) {
@@ -23,8 +24,8 @@ export function PinForm({ isNew }: { isNew: boolean }) {
     form.set("pin", firstEntry ?? pin);
     form.set("confirm", pin);
     startTransition(async () => {
-      const result = await submitPin(form);
-      if (!result?.error) return;
+      const result = await attempt(() => submitPin(form));
+      if (!result.error) return;
       setError(result.error);
       setFirstEntry(undefined);
       setValue("");
