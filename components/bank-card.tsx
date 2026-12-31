@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { removeBank } from "@/app/actions";
+import { BankBadge } from "@/components/badges";
 import { BankForm } from "@/components/bank-form";
 import { AddMoney, MoneyHistory, MoveMoney } from "@/components/bank-money";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -34,7 +35,9 @@ export function BankCard({ bank, banks }: { bank: Bank; banks: Bank[] }) {
   return (
     <article className="rounded-lg border bg-card p-4">
       <div className="-mt-1 -mr-2 flex items-center justify-between gap-2">
-        <h3 className="truncate text-muted-foreground">{bank.name}</h3>
+        <h3 className="flex min-w-0">
+          <BankBadge name={bank.name} color={bank.color} />
+        </h3>
         <RowMenu
           label={bank.name}
           onEdit={() => setEditing(true)}

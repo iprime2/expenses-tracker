@@ -31,6 +31,15 @@
   --heat-2: #6e5520;
   --heat-3: #a87c2a;
   --heat-4: #f4b740;
+  /* Badge colours. Light enough to be text on a tint of themselves. */
+  --tone-orange: #f6a26b;
+  --tone-yellow: #e3d15c;
+  --tone-green: #97d67a;
+  --tone-teal: #4fd0c4;
+  --tone-blue: #7fbcf5;
+  --tone-violet: #b19cf5;
+  --tone-magenta: #f08fc0;
+  --tone-grey: #a3b8ac;
 }
 
 @theme inline {

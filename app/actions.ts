@@ -10,6 +10,7 @@ import { todayInNepal } from "@/lib/format";
 import { setInitialPin, verifyPin } from "@/lib/pin";
 import { endSession, getUser, lock, requireUnlockedUser, unlock } from "@/lib/session";
 import { slugify } from "@/lib/slug";
+import { BANK_TONES } from "@/lib/tones";
 import { bankSchema, currencySchema, depositSchema, expenseSchema, idSchema, limitSchema, pinSchema, transferSchema, tripLinkSchema, tripSchema, typeSchema } from "@/lib/validation";
 
 export type ActionResult = { error?: string };
@@ -89,9 +90,14 @@ export async function addBank(tripId: number | null, form: FormData): Promise<Ac
 
   const { name, initialBalance, currency } = parsed.data;
   const rows = await db()`
-    INSERT INTO banks (user_id, trip_id, name, initial_balance, currency)
+    INSERT INTO banks (user_id, trip_id, name, initial_balance, currency, color)
     SELECT ${user.id}, ${trip.data}::int, ${name},
-      ROUND(${initialBalance}::numeric * ${NPR_PER[currency]}::numeric, 2), ${currency}
+      ROUND(${initialBalance}::numeric * ${NPR_PER[currency]}::numeric, 2), ${currency},
+      -- The first colour that the fewest of this tracker's banks have.
+      (SELECT c FROM generate_series(0, ${BANK_TONES.length - 1}::int) c
+        LEFT JOIN banks b ON b.user_id = ${user.id} AND b.trip_id IS NOT DISTINCT FROM ${trip.data}::int
+          AND COALESCE(b.color, b.id) % ${BANK_TONES.length}::int = c
+        GROUP BY c ORDER BY COUNT(b.id), c LIMIT 1)
     WHERE ${trip.data}::int IS NULL
       OR EXISTS (SELECT 1 FROM trips WHERE id = ${trip.data}::int AND user_id = ${user.id})
     RETURNING id`;

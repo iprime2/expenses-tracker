@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { TypeIcon } from "@/components/type-icon";
+import { TypeBadge } from "@/components/badges";
 import { getMoney } from "@/lib/currency";
 
 type Props = {
@@ -28,8 +28,7 @@ export async function TypeBreakdown({ totals, hrefFor, changes }: Props) {
               className="block rounded-md px-2 py-2 transition-colors outline-none hover:bg-card focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
               <span className="flex items-center gap-2">
-                <TypeIcon type={type} className="size-4 text-muted-foreground" />
-                <span className="flex-1">{type}</span>
+                <TypeBadge type={type} className="mr-auto" />
                 {changes && (
                   <span className="text-sm text-muted-foreground tabular-nums max-[359px]:sr-only">
                     {changeLabel(changes.get(type) ?? 0)}
