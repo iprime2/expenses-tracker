@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AddBankButton } from "@/components/add-bank-button";
 import { AddExpenseButton } from "@/components/add-expense-button";
+import { Balance, BalanceState } from "@/components/balances";
 import { BankCard } from "@/components/bank-card";
 import { ExpenseFilters } from "@/components/expense-filters";
 import { LinkIcon } from "@/components/link-icon";
@@ -51,12 +52,20 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
     getTrackerDays(user.id, trip.id, { ...filters, day }, limit),
   ]);
   const path = `/trips/${trip.slug}`;
+  const left = banks.reduce((sum, bank) => sum + bank.remaining, 0);
   const { firstDate, lastDate } = trip;
   const days = dayTotals.length;
   const weeks = firstDate && lastDate && wholeWeeks(firstDate, lastDate);
 
   return (
-    <div className="space-y-8">
+    // Two columns on a laptop, with the banks from the top of the second. A phone gets them after the expenses.
+    <div
+      className={cn(
+        "space-y-8",
+        banks.length > 0 &&
+          "lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:grid-rows-[auto_1fr] lg:gap-x-10 lg:gap-y-8 lg:space-y-0 xl:grid-cols-[minmax(0,1fr)_22rem]",
+      )}
+    >
       <section aria-label="Trip summary">
         {/* The sidebar has the way back on wider screens. */}
         <PageHeader className="md:hidden">
@@ -73,9 +82,19 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
           <h1 className={cn(pageTitle, "line-clamp-2 py-2 wrap-anywhere")}>{trip.name}</h1>
           <TripMenu trip={trip} bankCount={banks.length} />
         </div>
-        <p className="mt-1">
-          <span className="figure">{money(trip.total)}</span> <span className="ml-1 text-muted-foreground">spent</span>
-        </p>
+        <div className="mt-1 flex flex-wrap items-baseline gap-x-8 gap-y-1">
+          <p>
+            <span className="figure">{money(trip.total)}</span> <span className="ml-1 text-muted-foreground">spent</span>
+          </p>
+          {banks.length > 0 && (
+            <p>
+              <Balance npr={left} className="text-[28px] leading-8 font-semibold tabular-nums [font-stretch:88%]" />{" "}
+              <span className="text-muted-foreground">
+                <BalanceState npr={left} />
+              </span>
+            </p>
+          )}
+        </div>
         {firstDate && lastDate && weeks && (
           <>
             <p className="mt-1.5 text-[15px] leading-5 text-muted-foreground">
@@ -99,12 +118,14 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
       </section>
 
       {banks.length === 0 ? (
-        <StartHere trip={trip} />
+        <>
+          <StartHere trip={trip} />
+          <TripLink trip={trip} />
+        </>
       ) : (
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
-          {/* On a phone the full bank cards come after the expenses. */}
+        <>
           <div className="lg:hidden">
-            <MoneyLeft banks={banks} href="#banks" />
+            <MoneyLeft banks={banks} href="#banks" total={false} />
           </div>
           <section aria-labelledby="expenses">
             <SectionHeading id="expenses" title="Expenses" />
@@ -144,7 +165,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
               </>
             )}
           </section>
-          <div className="space-y-8">
+          <div className="space-y-8 lg:col-start-2 lg:row-span-2 lg:row-start-1">
             <section aria-labelledby="banks">
               <SectionHeading id="banks" title="Trip banks">
                 <AddBankButton trip={trip} variant="secondary" className="-mt-2" />
@@ -158,10 +179,10 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
             {types.length > 0 && (
               <TypeBreakdown totals={types} hrefFor={(t) => `${path}?${new URLSearchParams({ type: t })}#expenses`} />
             )}
+            <TripLink trip={trip} />
           </div>
-        </div>
+        </>
       )}
-      <TripLink trip={trip} />
     </div>
   );
 }

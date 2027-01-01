@@ -10,14 +10,22 @@ import { rangeLabel } from "@/lib/dates";
 
 const left = (banks: Bank[]) => banks.reduce((sum, bank) => sum + bank.remaining, 0);
 
-/** What a tracker's banks hold today. `href` is where they can be changed. */
-export function MoneyLeft({ banks, href = "/banks" }: { banks: Bank[]; href?: string }) {
+type MoneyLeftProps = {
+  banks: Bank[];
+  /** Where they can be changed. */
+  href?: string;
+  /** Off where the page already opens with it. */
+  total?: boolean;
+};
+
+/** What a tracker's banks hold today. */
+export function MoneyLeft({ banks, href = "/banks", total = true }: MoneyLeftProps) {
   const shown = banks.length > 6 ? banks.slice(0, 5) : banks;
   const hidden = banks.length - shown.length;
   return (
     <section aria-labelledby="money-left">
       <SectionHeading id="money-left" title="Money left">
-        {banks.length > 0 && (
+        {total && banks.length > 0 && (
           <p className="text-xl leading-6 font-semibold tabular-nums [font-stretch:90%]">
             <Balance npr={left(banks)} />
           </p>

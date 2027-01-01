@@ -196,7 +196,7 @@ type TripProps = { days: CalendarDay[]; today: string; path: string; selected: s
 /** The weeks of a trip. Picking a day filters the trip's list of expenses, and again shows them all. */
 export function TripCalendar({ days, today, path, selected }: TripProps) {
   return (
-    <div className="max-w-lg">
+    <div className="max-w-lg lg:max-w-none">
       <Weeks first={days[0]!.date}>
         {days.map((d) =>
           d.total > 0 ? (
