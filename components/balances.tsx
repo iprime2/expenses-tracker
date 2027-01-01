@@ -33,11 +33,18 @@ export function BalancesProvider({ hidden: initial, children }: { hidden: boolea
   return <BalancesContext value={value}>{children}</BalancesContext>;
 }
 
-/** An amount a bank holds, red below zero. Hidden, it is always the same four stars. */
-export function Balance({ npr, className }: { npr: number; className?: string }) {
+type BalanceProps = {
+  npr: number;
+  /** Off for an amount that isn't there to use now, like what a bank started with. */
+  available?: boolean;
+  className?: string;
+};
+
+/** An amount a bank holds: green, or red below zero. Hidden, it is always the same four stars without a colour. */
+export function Balance({ npr, available = true, className }: BalanceProps) {
   const { currency, money } = useCurrency();
   const { hidden } = useBalances();
-  if (!hidden) return <span className={cn(className, npr < 0 && "text-destructive")}>{money(npr)}</span>;
+  if (!hidden) return <span className={cn(className, npr < 0 && "text-destructive", available && npr > 0 && "text-available")}>{money(npr)}</span>;
   return (
     <span className={className}>
       <span aria-hidden>{maskedMoney(currency)}</span>

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { TypeBadge } from "@/components/badges";
 import { Fold } from "@/components/fold";
 import { SectionHeading } from "@/components/section";
+import { Spent } from "@/components/spent";
 import { getMoney } from "@/lib/currency";
 import { cn } from "@/lib/utils";
 
@@ -31,7 +32,7 @@ export async function TypeBreakdown({ totals, hrefFor, changes, comparedWith }: 
           <span className={cn("text-sm text-muted-foreground tabular-nums", changes && "max-[359px]:sr-only")}>
             {changes ? changeLabel(changes.get(type) ?? 0) : `${Math.round((total / sum) * 100)}%`}
           </span>
-          <span className="ml-auto font-medium tabular-nums">{money(total)}</span>
+          <Spent npr={total} className="ml-auto font-medium tabular-nums" />
         </span>
         <span className="mt-[9px] block h-1.5" aria-hidden>
           <span

@@ -4,7 +4,7 @@ import { AddBankButton } from "@/components/add-bank-button";
 import { BankBadge } from "@/components/badges";
 import { Balance } from "@/components/balances";
 import { NavRow, SectionHeading } from "@/components/section";
-import { getMoney } from "@/lib/currency";
+import { Spent } from "@/components/spent";
 import type { Bank, Trip } from "@/lib/data";
 import { rangeLabel } from "@/lib/dates";
 
@@ -53,8 +53,7 @@ export function MoneyLeft({ banks, href = "/banks", total = true }: MoneyLeftPro
 }
 
 /** A trip the main total leaves out, so its spending isn't forgotten. */
-export async function TripCard({ trip, banks }: { trip: Trip; banks: Bank[] }) {
-  const money = await getMoney();
+export function TripCard({ trip, banks }: { trip: Trip; banks: Bank[] }) {
   return (
     <Link
       href={`/trips/${trip.slug}`}
@@ -68,7 +67,7 @@ export async function TripCard({ trip, banks }: { trip: Trip; banks: Bank[] }) {
         <span className="block text-sm text-muted-foreground">{rangeLabel(trip.firstDate!, trip.lastDate!)}</span>
         <span className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1 tabular-nums">
           <span>
-            {money(trip.total)} <span className="text-sm text-muted-foreground">spent</span>
+            <Spent npr={trip.total} /> <span className="text-sm text-muted-foreground">spent</span>
           </span>
           {banks.length > 0 && (
             <span>

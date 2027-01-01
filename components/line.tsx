@@ -6,7 +6,7 @@ export function LineTop({ name, amount }: { name: string; amount: string }) {
   return (
     <span className="flex items-baseline justify-between gap-4">
       <span className="line-clamp-2 leading-[22px] font-medium wrap-anywhere">{name}</span>
-      <span data-slot="amount" className="shrink-0 font-medium tabular-nums">
+      <span data-slot="amount" className="shrink-0 font-medium text-spent tabular-nums">
         {amount}
       </span>
     </span>
