@@ -41,7 +41,7 @@ export function BankCard({ bank, banks }: { bank: Bank; banks: Bank[] }) {
   ];
 
   return (
-    <article className="rounded-xl border bg-card pt-1.5 pr-3 pb-3 pl-4">
+    <article className="@container rounded-xl border bg-card pt-1.5 pr-3 pb-3 pl-4">
       <div className="-mr-2 flex h-11 items-center justify-between gap-2">
         <h3 className="flex min-w-0">
           <BankBadge name={bank.name} color={bank.color} />
@@ -71,7 +71,7 @@ export function BankCard({ bank, banks }: { bank: Bank; banks: Bank[] }) {
         ))}
       </dl>
 
-      <div className="mt-3 mr-1 flex flex-wrap items-center gap-2 max-[359px]:grid max-[359px]:grid-cols-2 max-[359px]:*:nth-3:col-span-2">
+      <div className="mt-3 mr-1 flex flex-wrap items-center gap-2 @max-[290px]:grid @max-[290px]:grid-cols-2 @max-[290px]:*:nth-3:col-span-2">
         <AddMoney bank={bank} />
         {banks.length > 1 && <MoveMoney bank={bank} banks={banks} />}
         <MoneyHistory bank={bank} />
