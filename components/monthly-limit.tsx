@@ -31,7 +31,7 @@ export async function MonthlyLimit({ limit, spent, month, today }: Props) {
       </h2>
       <div className="mb-2 flex items-baseline justify-between gap-3 tabular-nums">
         <p className={over ? "text-destructive" : "text-muted-foreground"}>
-          <span className={cn("font-semibold", !over && "text-foreground")}>
+          <span className={cn("font-semibold", !over && (left > 0 ? "text-available" : "text-foreground"))}>
             {money(Math.abs(left))}
             {over && " over"}
           </span>{" "}

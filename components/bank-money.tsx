@@ -17,6 +17,7 @@ import { attempt } from "@/lib/attempt";
 import type { Bank } from "@/lib/data";
 import { dateLabel } from "@/lib/dates";
 import { todayInNepal } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 const action = "h-11 flex-1 px-1 text-[15px] md:text-sm";
 
@@ -241,7 +242,7 @@ function EntryRow({ label, date, amount, remove, onLastRemoved }: Omit<Entry, "k
         <p className="truncate font-medium">{label}</p>
         <p className="text-sm text-muted-foreground">{dateLabel(date)}</p>
       </div>
-      <p className="font-medium tabular-nums">{hidden ? <Balance npr={amount} /> : signed}</p>
+      <p className={cn("font-medium tabular-nums", !hidden && amount > 0 && "text-available")}>{hidden ? <Balance npr={amount} /> : signed}</p>
       {/* A second press instead of another dialog on top of this one. */}
       {confirming ? (
         <Button variant="destructive" autoFocus onClick={confirm} onBlur={() => !pending && setConfirming(false)} disabled={pending}>

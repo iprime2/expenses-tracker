@@ -15,6 +15,7 @@ import { SectionHeading } from "@/components/section";
 import { ShowMore } from "@/components/show-more";
 import { TripCalendar } from "@/components/spending-calendar";
 import { SpendingStrip } from "@/components/spending-strip";
+import { Spent } from "@/components/spent";
 import { StartHere } from "@/components/start-here";
 import { TripMenu } from "@/components/trip-actions";
 import { TripLink } from "@/components/trip-link";
@@ -84,7 +85,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
         </div>
         <div className="mt-1 flex flex-wrap items-baseline gap-x-8 gap-y-1">
           <p>
-            <span className="figure">{money(trip.total)}</span> <span className="ml-1 text-muted-foreground">spent</span>
+            <Spent npr={trip.total} className="figure" /> <span className="ml-1 text-muted-foreground">spent</span>
           </p>
           {banks.length > 0 && (
             <p>
@@ -144,7 +145,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
                 {(bankId || type || day) && (
                   <div className="-mt-2 flex min-h-11 items-center justify-between gap-4">
                     <p className="text-muted-foreground tabular-nums">
-                      <span className="font-semibold text-foreground">{money(result.total)}</span> in {result.count} matching
+                      <Spent npr={result.total} className="font-semibold text-foreground" /> in {result.count} matching
                       {day && ` on ${dayLabel(day)}`}
                     </p>
                     <Button asChild variant="quiet" className="h-11 px-0">

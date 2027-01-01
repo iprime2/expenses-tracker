@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/page-header";
 import { dayLines } from "@/components/passbook";
 import { NavRow } from "@/components/section";
 import { MonthCalendar } from "@/components/spending-calendar";
+import { Spent } from "@/components/spent";
 import { StartHere } from "@/components/start-here";
 import { TypeLimits } from "@/components/type-limits";
 import { TypeBreakdown } from "@/components/type-breakdown";
@@ -141,7 +142,7 @@ export default async function OverviewPage({ searchParams }: PageProps<"/">) {
               <div className="pt-1 max-[359px]:-mx-1">
                 <section aria-label="Month summary">
                   <p>
-                    <span className="figure">{money(items.total)}</span> <span className="ml-1 text-muted-foreground">spent</span>
+                    <Spent npr={items.total} className="figure" /> <span className="ml-1 text-muted-foreground">spent</span>
                   </p>
                   {sentence && <p className="mt-1.5 text-[15px] leading-5 text-muted-foreground">{sentence}</p>}
                 </section>

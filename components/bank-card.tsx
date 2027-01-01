@@ -10,6 +10,7 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { useCurrency } from "@/components/currency";
 import { ResponsiveDialog } from "@/components/responsive-dialog";
 import { RowMenu } from "@/components/row-menu";
+import { Spent } from "@/components/spent";
 import type { Bank } from "@/lib/data";
 
 function Figure({ label, children }: { label: string; children: ReactNode }) {
@@ -60,13 +61,13 @@ export function BankCard({ bank, banks }: { bank: Bank; banks: Bank[] }) {
         </span>
       </p>
       <div className="mt-2.5 mr-1 h-1.5 overflow-hidden rounded-[3px] bg-secondary" aria-hidden>
-        <div className="h-full rounded-r-[3px] bg-primary" style={{ width: hidden ? 0 : `${leftShare * 100}%` }} />
+        <div className="h-full rounded-r-[3px] bg-available" style={{ width: hidden ? 0 : `${leftShare * 100}%` }} />
       </div>
       <dl className="mt-2.5 mr-1 text-sm tabular-nums">
-        <Figure label="Spent">{money(bank.spent)}</Figure>
+        <Figure label="Spent"><Spent npr={bank.spent} /></Figure>
         {figures.map(([label, amount]) => (
           <Figure key={label} label={label}>
-            <Balance npr={amount} />
+            <Balance npr={amount} available={false} />
           </Figure>
         ))}
       </dl>

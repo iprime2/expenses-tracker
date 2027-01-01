@@ -30,6 +30,8 @@ Next.js (App Router), Neon Postgres, Tailwind CSS and [shadcn/ui](https://ui.sha
   another** keeps the bank and date for the next one.
 - **Badges** colour every type and bank. Related types share a colour, and a new bank gets one that the
   fewest banks in its tracker have (`lib/tones.ts`).
+- **Money is coloured**: red is spent or overspent, green is there to use. A hidden or zero amount has no
+  colour, and the words beside it always say the same.
 - **Currency:** Settings, in the account menu, holds your default currency for every device. The
   NPR/INR switch shows the other one until the next unlock. Amounts are stored in NPR and
   converted at Nepal's fixed rate, 1 INR = 1.6 NPR (`lib/constants.ts`).

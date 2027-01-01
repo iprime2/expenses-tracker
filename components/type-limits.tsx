@@ -45,7 +45,7 @@ export async function TypeLimits({ limits, spent, month, today }: Props) {
               <>
                 <span className="mb-[9px] flex items-center justify-between gap-2">
                   <TypeBadge type={type} />
-                  <span className={cn("font-medium tabular-nums", over && "text-destructive")}>
+                  <span className={cn("font-medium tabular-nums", over ? "text-destructive" : left > 0 && "text-available")}>
                     {money(Math.abs(left))} {over ? "over" : "left"}
                   </span>
                 </span>

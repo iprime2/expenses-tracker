@@ -5,9 +5,9 @@ import { ExpenseFilters } from "@/components/expense-filters";
 import { PageHeader } from "@/components/page-header";
 import { Passbook } from "@/components/passbook";
 import { ShowMore } from "@/components/show-more";
+import { Spent } from "@/components/spent";
 import { StartHere } from "@/components/start-here";
 import { Button } from "@/components/ui/button";
-import { getMoney } from "@/lib/currency";
 import { getBanks, getMonths, getTrackerDays } from "@/lib/data";
 import { requireUnlockedUser } from "@/lib/session";
 import { parseFilters, parseLimit } from "@/lib/validation";
@@ -16,7 +16,6 @@ export const metadata: Metadata = { title: "Expenses" };
 
 export default async function ExpensesPage({ searchParams }: PageProps<"/expenses">) {
   const user = await requireUnlockedUser();
-  const money = await getMoney();
   const params = await searchParams;
   const filters = parseFilters(params);
   const limit = parseLimit(params.limit);
@@ -51,7 +50,7 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
       </div>
       <div className="flex min-h-11 items-center justify-between gap-4 lg:my-1">
         <p role="status" className="text-muted-foreground tabular-nums">
-          <span className="font-semibold text-foreground">{money(result.total)}</span> in {result.count}{" "}
+          <Spent npr={result.total} className="font-semibold text-foreground" /> in {result.count}{" "}
           {result.count === 1 ? "expense" : "expenses"}
         </p>
         {filtered && result.count > 0 && (

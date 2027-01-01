@@ -3,7 +3,7 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Dark is the only theme: pine green, with marigold for actions and data. */
+/* Dark is the only theme: pine green, with marigold for actions and charts of spending. */
 :root {
   color-scheme: dark;
   --radius: 0.5rem;
@@ -22,7 +22,10 @@
   --muted-foreground: #a3b8ac;
   --accent: #294439;
   --accent-foreground: #eef4ec;
-  --destructive: #ff9384;
+  --destructive: #ff8a80;
+  /* Money gone and money there to use. Told apart by colour-blind eyes too, and always named in words. */
+  --spent: var(--destructive);
+  --available: #6ee7b7;
   /* The part of a bar past its limit. A fill only, never text. */
   --over: #f9705f;
   --border: #2c463c;
@@ -67,6 +70,8 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-spent: var(--spent);
+  --color-available: var(--available);
   --color-over: var(--over);
   --color-border: var(--border);
   --color-input: var(--input);
