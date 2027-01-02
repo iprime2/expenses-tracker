@@ -7,7 +7,8 @@ import { setBalancesHidden } from "@/app/actions";
 import { useCurrency } from "@/components/currency";
 import { Button } from "@/components/ui/button";
 import { attempt } from "@/lib/attempt";
-import { maskedMoney } from "@/lib/format";
+import type { Currency } from "@/lib/constants";
+import { formatMoney, maskedMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const BalancesContext = createContext({ hidden: false, toggle: () => {} });
@@ -37,14 +38,20 @@ type BalanceProps = {
   npr: number;
   /** Off for an amount that isn't there to use now, like what a bank started with. */
   available?: boolean;
+  /** Shows it in this currency whatever the switch says. */
+  as?: Currency;
   className?: string;
 };
 
 /** An amount a bank holds: green, or red below zero. Hidden, it is always the same four stars without a colour. */
-export function Balance({ npr, available = true, className }: BalanceProps) {
-  const { currency, money } = useCurrency();
+export function Balance({ npr, available = true, as, className }: BalanceProps) {
+  const shown = useCurrency().currency;
+  const currency = as ?? shown;
   const { hidden } = useBalances();
-  if (!hidden) return <span className={cn(className, npr < 0 && "text-destructive", available && npr > 0 && "text-available")}>{money(npr)}</span>;
+  if (!hidden) {
+    const color = cn(className, npr < 0 && "text-destructive", available && npr > 0 && "text-available");
+    return <span className={color}>{formatMoney(npr, currency)}</span>;
+  }
   return (
     <span className={className}>
       <span aria-hidden>{maskedMoney(currency)}</span>

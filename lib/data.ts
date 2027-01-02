@@ -1,10 +1,11 @@
 import "server-only";
 import { cache } from "react";
-import type { Currency } from "./constants";
+import type { BudgetRows } from "./budget";
+import { NPR_PER, type Currency } from "./constants";
 import { db } from "./db";
 import type { Filters } from "./validation";
 
-// Every amount is in NPR. NUMERIC arrives as a string. Sums are done in Postgres; numbers here are for display only.
+// Every amount is in NPR, except in the budget at the end. NUMERIC arrives as a string. Sums are done in Postgres; numbers here are for display only.
 
 /** Money put into a bank after it was added. */
 /** What was bought before, for filling in the next one. */
@@ -314,4 +315,87 @@ export async function getPastNames(userId: number): Promise<PastName[]> {
     ORDER BY id DESC
     LIMIT 200`;
   return rows.map((r) => ({ name: r.name, type: r.type }));
+}
+
+/** Months with a budget, oldest first. */
+export const getBudgetMonths = cache(async (userId: number): Promise<string[]> => {
+  const rows = await db()`
+    SELECT DISTINCT to_char(month, 'YYYY-MM') AS month FROM budget_lines WHERE user_id = ${userId} ORDER BY month`;
+  return rows.map((r) => r.month);
+});
+
+/** Every row of a month's budget, each in the currency it was typed in, in the order it was written down. */
+export async function getBudgetRows(userId: number, month: string): Promise<BudgetRows> {
+  const first = `${month}-01`;
+  const [lines, entries, accounts, exchanges] = await Promise.all([
+    db()`
+      SELECT id, section, kind, name, amount, currency, done, to_check, note FROM budget_lines
+      WHERE user_id = ${userId} AND month = ${first}::date ORDER BY section, position, id`,
+    db()`
+      SELECT id, kind, name, date::text AS date, amount, currency, account_id, line_id, exchange_id, spending,
+        friend_share, friends, to_check, note
+      FROM budget_entries WHERE user_id = ${userId} AND month = ${first}::date ORDER BY position, id`,
+    db()`
+      SELECT a.id, a.name, a.kind, a.parent_id, a.is_main, m.balance, m.card_limit,
+        (SELECT SUM(e.amount * CASE e.currency WHEN 'INR' THEN ${NPR_PER.INR}::numeric ELSE 1 END) FROM budget_entries e
+          WHERE e.account_id = a.id AND e.kind = 'move' AND e.month <= ${first}::date) AS saved
+      FROM accounts a LEFT JOIN account_months m ON m.account_id = a.id AND m.month = ${first}::date
+      WHERE a.user_id = ${userId} ORDER BY a.position, a.id`,
+    db()`
+      SELECT id, person, date::text AS date, sent, sent_currency, received, received_currency, rate, went_to, to_check, note
+      FROM exchanges WHERE user_id = ${userId} AND month = ${first}::date ORDER BY date NULLS LAST, id`,
+  ]);
+  const number = (value: string | null) => (value === null ? null : Number(value));
+  return {
+    lines: lines.map((r) => ({
+      id: r.id,
+      section: r.section,
+      kind: r.kind,
+      name: r.name,
+      amount: Number(r.amount),
+      currency: r.currency,
+      done: r.done,
+      toCheck: r.to_check,
+      note: r.note,
+    })),
+    entries: entries.map((r) => ({
+      id: r.id,
+      kind: r.kind,
+      name: r.name,
+      date: r.date,
+      amount: Number(r.amount),
+      currency: r.currency,
+      accountId: r.account_id,
+      lineId: r.line_id,
+      exchangeId: r.exchange_id,
+      spending: r.spending,
+      friendShare: number(r.friend_share),
+      friends: r.friends,
+      toCheck: r.to_check,
+      note: r.note,
+    })),
+    accounts: accounts.map((r) => ({
+      id: r.id,
+      name: r.name,
+      kind: r.kind,
+      parentId: r.parent_id,
+      isMain: r.is_main,
+      balance: number(r.balance),
+      cardLimit: number(r.card_limit),
+      saved: number(r.saved),
+    })),
+    exchanges: exchanges.map((r) => ({
+      id: r.id,
+      person: r.person,
+      date: r.date,
+      sent: number(r.sent),
+      sentCurrency: r.sent_currency,
+      received: Number(r.received),
+      receivedCurrency: r.received_currency,
+      rate: number(r.rate),
+      wentTo: r.went_to,
+      toCheck: r.to_check,
+      note: r.note,
+    })),
+  };
 }

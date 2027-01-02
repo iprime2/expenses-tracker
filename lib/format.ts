@@ -3,7 +3,8 @@ import { CURRENCIES, NPR_PER, TIME_ZONE, type Currency } from "./constants";
 // Every stored amount is in NPR. Other currencies are for typing amounts in and showing them.
 const SYMBOLS: Record<Currency, string> = { NPR: "Rs ", INR: "₹" };
 
-const cents = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+// Cut first, so that half a cent rounds up even where a float falls just short of it.
+const cents = (n: number) => Math.round(Number((n * 100).toFixed(4))) / 100;
 
 export const toNPR = (amount: number, from: Currency) => cents(amount * NPR_PER[from]);
 export const fromNPR = (npr: number, to: Currency) => cents(npr / NPR_PER[to]);

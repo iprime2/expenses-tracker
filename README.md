@@ -15,6 +15,9 @@ Next.js (App Router), Neon Postgres, Tailwind CSS and [shadcn/ui](https://ui.sha
   type, and your latest trip.
 - **Monthly limit**: set it on the overview to see what's left and how much that is per day. It covers all main
   tracker spending, linked trips included, and carries on every month. Past months keep the limit they had.
+- **Budget** shows a month the way a budgeting sheet does: income, a plan with what is done, what is left after the
+  plan and in hand, card bills, personal spending, savings, investments and money exchanged through other people. It
+  only shows for now. Its rows often have no day, so they stay out of the calendar and Expenses.
 - **Limits by type** work the same way for a single type, such as Food or Shopping.
 - **Expenses** lists everything by day, with search and filters. Tap a line to edit or delete it.
 - **Trips** are separate trackers for spending you want to follow in detail. Each has its own banks,
@@ -34,7 +37,8 @@ Next.js (App Router), Neon Postgres, Tailwind CSS and [shadcn/ui](https://ui.sha
   colour, and the words beside it always say the same.
 - **Currency:** Settings, in the account menu, holds your default currency for every device. The
   NPR/INR switch shows the other one until the next unlock. Amounts are stored in NPR and
-  converted at Nepal's fixed rate, 1 INR = 1.6 NPR (`lib/constants.ts`).
+  converted at Nepal's fixed rate, 1 INR = 1.6 NPR (`lib/constants.ts`). Budget amounts are stored in
+  the currency they were typed in, so a month adds up to the paisa.
 
 - **Hide balances**, the eye next to that switch, shows every bank amount as `****` on this device until you
   press it again. Spending stays visible.
@@ -83,3 +87,17 @@ project scope with the `pm-lite` and `memory` packs. Its review steps were remov
 `code-review-and-quality` and `doubt-driven-development` skills, the `code-reviewer` agent, the reviewer fan-out in
 `/ship`, and the optional review in `pm-lite`. Re-running `bootstrap.sh` puts them back, so remove them again after
 a refresh.
+
+## Import a budgeting sheet
+
+`scripts/import-budget.mjs` reads a saved `.xlsx` and a map that says which cells hold what
+(`scripts/budget/map.example.json`). Keep both files out of this repository.
+
+```sh
+node scripts/import-budget.mjs budget.xlsx map.json                         # compares every total, writes nothing
+node scripts/import-budget.mjs budget.xlsx map.json --user <login> --write  # stores it, replacing its last import
+node scripts/import-budget.mjs --remove <source> --user <login> --write     # takes all of it out again
+```
+
+Writing needs `DATABASE_URL`, and the user must have signed in once. It is one transaction, so a run that fails
+leaves the last import as it was.
