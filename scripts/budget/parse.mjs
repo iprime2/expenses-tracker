@@ -201,7 +201,8 @@ export function readBudget(sheets, map) {
       for (const ref of exchange.entries ?? []) {
         const entry = entries.find((other) => other.ref === ref);
         if (!entry) throw new Error(`${month}: there is no row ${ref} for an exchange.`);
-        Object.assign(entry, { exchange: key, spending: false });
+        // Spending, if what came back was spent and nothing else shows on what.
+        Object.assign(entry, { exchange: key, spending: exchange.spent ?? false });
       }
     });
 

@@ -80,7 +80,7 @@ function entryRow(entry: BudgetEntry) {
         currency === "NPR" && entry.kind !== "move" && `${formatMoney(entry.amount, "NPR")} when it was paid`,
         friendShare !== null &&
           `${formatMoney(npr({ amount: friendShare, currency }), currency)} of it is for ${entry.friends || "friends"}`,
-        entry.exchangeId !== null && "Changed into another currency, not spent",
+        entry.exchangeId !== null && (entry.spending ? "Changed into another currency, then spent" : "Changed into another currency, not spent"),
         entry.note,
       ]}
     />

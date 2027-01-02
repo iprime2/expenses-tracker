@@ -151,6 +151,11 @@ describe("readBudget", () => {
     expect(entry("Changed money")).toMatchObject({ exchange: "2026-03!exchange-1", spending: false });
   });
 
+  it("keeps an exchange as spending when what came back was spent", () => {
+    const { entries } = read(MARCH, { ...map, exchanges: map.exchanges.map((exchange) => ({ ...exchange, spent: true })) });
+    expect(entries.find(({ name }) => name === "Changed money")).toMatchObject({ exchange: "2026-03!exchange-1", spending: true });
+  });
+
   it("compares every total and explains a known difference", () => {
     const [month] = budget.months;
     expect(month!.checks.filter((check) => !check.same)).toEqual([

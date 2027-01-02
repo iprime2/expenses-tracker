@@ -59,10 +59,29 @@ export function SideNav({ login }: { login: string }) {
       </nav>
       <div className="mt-auto grid gap-3 pt-3">
         <CurrencySwitch className="w-full" />
-        <BalancesToggle />
-        <AccountMenu login={login} />
+        <div className="grid gap-1">
+          <BalancesToggle />
+          <LockButton />
+          <AccountMenu login={login} />
+        </div>
       </div>
     </aside>
+  );
+}
+
+/** Shown outright where there is room. Phones have it in the account menu. */
+function LockButton() {
+  const [pending, startTransition] = useTransition();
+  return (
+    <Button
+      variant="ghost"
+      size="lg"
+      disabled={pending}
+      className="w-full justify-start px-3 text-muted-foreground"
+      onClick={() => startTransition(() => lockApp())}
+    >
+      <Lock className="size-5" /> Lock
+    </Button>
   );
 }
 
