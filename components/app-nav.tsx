@@ -1,6 +1,6 @@
 "use client";
 
-import { ChartNoAxesColumn, CircleUserRound, Landmark, Lock, LogOut, Luggage, Plus, ReceiptText, Settings } from "lucide-react";
+import { ChartNoAxesColumn, CircleUserRound, ClipboardList, Landmark, Lock, LogOut, Luggage, Plus, ReceiptText, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTransition } from "react";
@@ -18,8 +18,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
+// The phone's bar has room for four. There, the budget is in the account menu and on the overview.
 const LINKS = [
   { href: "/", label: "Overview", icon: ChartNoAxesColumn },
+  { href: "/budget", label: "Budget", icon: ClipboardList, wideOnly: true },
   { href: "/expenses", label: "Expenses", icon: ReceiptText },
   { href: "/trips", label: "Trips", icon: Luggage },
   { href: "/banks", label: "Banks", icon: Landmark },
@@ -68,7 +70,7 @@ export function SideNav({ login }: { login: string }) {
 export function TabBar() {
   const isActive = useIsActive();
   const { add } = useExpenseDialog();
-  const tabs = LINKS.map(({ href, label, icon: Icon }) => (
+  const tabs = LINKS.filter(({ wideOnly }) => !wideOnly).map(({ href, label, icon: Icon }) => (
     <Link
       key={href}
       href={href}
@@ -119,7 +121,16 @@ export function AccountMenu({ login, compact = false }: { login: string; compact
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align={compact ? "end" : "start"} className="min-w-44">
-        {compact && <DropdownMenuLabel>{login}</DropdownMenuLabel>}
+        {compact && (
+          <>
+            <DropdownMenuLabel>{login}</DropdownMenuLabel>
+            <DropdownMenuItem asChild>
+              <Link href="/budget">
+                <ClipboardList /> Budget
+              </Link>
+            </DropdownMenuItem>
+          </>
+        )}
         <DropdownMenuItem asChild>
           <Link href="/settings">
             <Settings /> Settings

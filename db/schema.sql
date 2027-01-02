@@ -1,6 +1,7 @@
 -- Safe to run repeatedly. Statements are split on ";" at end of line.
 --
--- Every amount is stored in NPR. `currency` is only what the user typed it in, for editing.
+-- Every amount is stored in NPR, except in the budget tables at the end. `currency` is only what the user typed
+-- it in, for editing.
 
 CREATE TABLE IF NOT EXISTS users (
   id SERIAL PRIMARY KEY,
@@ -163,3 +164,140 @@ CREATE OR REPLACE VIEW tracker_items AS
     t.linked_type, t.linked_date, NULL, t.id, NULL
   FROM trips t
   WHERE t.linked_date IS NOT NULL;
+
+-- The monthly budget of the main tracker. Unlike the tables above, amounts here are kept as they were
+-- typed, in their own currency and to four decimals, so a month adds up to the paisa.
+
+-- One import of a spreadsheet. Everything it added goes when its row is deleted.
+CREATE TABLE IF NOT EXISTS budget_imports (
+  id SERIAL PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  source TEXT NOT NULL,
+  file_sha256 TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (user_id, source)
+);
+
+-- Where the budget's money is. `set_aside` is money kept for something inside a bank, its parent.
+-- `savings` can be with a person. The main bank is the one each month is run from.
+CREATE TABLE IF NOT EXISTS accounts (
+  id SERIAL PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('bank', 'card', 'savings', 'investment', 'set_aside')),
+  parent_id INT REFERENCES accounts(id) ON DELETE SET NULL,
+  -- The same bank on the Banks page, if it is there.
+  bank_id INT REFERENCES banks(id) ON DELETE SET NULL,
+  is_main BOOLEAN NOT NULL DEFAULT FALSE,
+  position INT NOT NULL DEFAULT 0,
+  import_id INT REFERENCES budget_imports(id) ON DELETE CASCADE,
+  source TEXT,
+  CHECK (NOT is_main OR kind = 'bank'),
+  UNIQUE (import_id, source)
+);
+
+CREATE INDEX IF NOT EXISTS accounts_user_idx ON accounts (user_id);
+
+CREATE INDEX IF NOT EXISTS accounts_parent_idx ON accounts (parent_id);
+
+CREATE INDEX IF NOT EXISTS accounts_bank_idx ON accounts (bank_id);
+
+-- What an account was at in a month: what an investment or set-aside held, or a card's limit. In INR.
+CREATE TABLE IF NOT EXISTS account_months (
+  account_id INT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  month DATE NOT NULL CHECK (EXTRACT(DAY FROM month) = 1),
+  balance NUMERIC(14,4),
+  card_limit NUMERIC(14,4) CHECK (card_limit > 0),
+  PRIMARY KEY (account_id, month)
+);
+
+-- A month's income and its plan. `done` means received or paid. The `carry` kinds are what came over
+-- from the month before and what goes on to the next.
+CREATE TABLE IF NOT EXISTS budget_lines (
+  id SERIAL PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  month DATE NOT NULL CHECK (EXTRACT(DAY FROM month) = 1),
+  section TEXT NOT NULL CHECK (section IN ('income', 'plan')),
+  kind TEXT NOT NULL,
+  name TEXT NOT NULL,
+  amount NUMERIC(14,4) NOT NULL,
+  currency TEXT NOT NULL DEFAULT 'INR' CHECK (currency IN ('NPR', 'INR')),
+  done BOOLEAN NOT NULL DEFAULT FALSE,
+  account_id INT REFERENCES accounts(id),
+  position INT NOT NULL DEFAULT 0,
+  to_check BOOLEAN NOT NULL DEFAULT FALSE,
+  note TEXT NOT NULL DEFAULT '',
+  import_id INT REFERENCES budget_imports(id) ON DELETE CASCADE,
+  source TEXT,
+  CONSTRAINT budget_lines_kind CHECK (CASE section
+    WHEN 'income' THEN kind IN ('salary', 'carry', 'savings', 'investment', 'refund', 'family', 'friend', 'other')
+    ELSE kind IN ('bill', 'emi', 'card', 'early_payment', 'personal', 'savings', 'investment', 'family', 'carry', 'other')
+  END),
+  UNIQUE (import_id, source)
+);
+
+CREATE INDEX IF NOT EXISTS budget_lines_user_month_idx ON budget_lines (user_id, month);
+
+CREATE INDEX IF NOT EXISTS budget_lines_account_idx ON budget_lines (account_id);
+
+-- Money changed between currencies through a person. Neither side is spending. What should have come
+-- is sent x rate. A NULL amount sent means nobody knows yet where the money came from.
+CREATE TABLE IF NOT EXISTS exchanges (
+  id SERIAL PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  month DATE NOT NULL CHECK (EXTRACT(DAY FROM month) = 1),
+  date DATE CHECK (date >= month AND date < month + INTERVAL '1 month'),
+  person TEXT NOT NULL DEFAULT '',
+  sent NUMERIC(14,4) CHECK (sent > 0),
+  sent_currency TEXT NOT NULL DEFAULT 'INR' CHECK (sent_currency IN ('NPR', 'INR')),
+  received NUMERIC(14,4) NOT NULL CHECK (received > 0),
+  received_currency TEXT NOT NULL DEFAULT 'NPR' CHECK (received_currency IN ('NPR', 'INR')),
+  rate NUMERIC(10,6) CHECK (rate > 0),
+  went_to TEXT NOT NULL DEFAULT '',
+  to_check BOOLEAN NOT NULL DEFAULT FALSE,
+  note TEXT NOT NULL DEFAULT '',
+  import_id INT REFERENCES budget_imports(id) ON DELETE CASCADE,
+  source TEXT,
+  CHECK (sent_currency <> received_currency),
+  UNIQUE (import_id, source)
+);
+
+CREATE INDEX IF NOT EXISTS exchanges_user_month_idx ON exchanges (user_id, month);
+
+-- The rows behind a month: `item` is part of a plan line, such as personal spending; `charge` and
+-- `early_payment` are on a card, where a payment is negative; `move` goes into savings or, negative,
+-- out of it. A NULL date means only the month is known. Such rows never belong to a calendar day.
+CREATE TABLE IF NOT EXISTS budget_entries (
+  id SERIAL PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  month DATE NOT NULL CHECK (EXTRACT(DAY FROM month) = 1),
+  date DATE CHECK (date >= month AND date < month + INTERVAL '1 month'),
+  kind TEXT NOT NULL CHECK (kind IN ('item', 'charge', 'early_payment', 'move')),
+  name TEXT NOT NULL,
+  amount NUMERIC(14,4) NOT NULL,
+  currency TEXT NOT NULL DEFAULT 'INR' CHECK (currency IN ('NPR', 'INR')),
+  account_id INT REFERENCES accounts(id),
+  -- The plan line that pays for it.
+  line_id INT REFERENCES budget_lines(id) ON DELETE SET NULL,
+  exchange_id INT REFERENCES exchanges(id) ON DELETE SET NULL,
+  -- False for money that only moved, such as into savings.
+  spending BOOLEAN NOT NULL DEFAULT TRUE,
+  -- How much of it friends owe, in the same currency, and who they are.
+  friend_share NUMERIC(14,4) CHECK (friend_share > 0),
+  friends TEXT NOT NULL DEFAULT '',
+  position INT NOT NULL DEFAULT 0,
+  to_check BOOLEAN NOT NULL DEFAULT FALSE,
+  note TEXT NOT NULL DEFAULT '',
+  import_id INT REFERENCES budget_imports(id) ON DELETE CASCADE,
+  source TEXT,
+  CHECK ((kind = 'item') = (account_id IS NULL)),
+  UNIQUE (import_id, source)
+);
+
+CREATE INDEX IF NOT EXISTS budget_entries_user_month_idx ON budget_entries (user_id, month);
+
+CREATE INDEX IF NOT EXISTS budget_entries_account_idx ON budget_entries (account_id, month);
+
+CREATE INDEX IF NOT EXISTS budget_entries_line_idx ON budget_entries (line_id);
+
+CREATE INDEX IF NOT EXISTS budget_entries_exchange_idx ON budget_entries (exchange_id);

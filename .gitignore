@@ -8,3 +8,7 @@ next-env.d.ts
 !.env.example
 .DS_Store
 graphify-out/
+
+# Budget imports hold private amounts.
+*.xlsx
+/map.json

@@ -1,0 +1,56 @@
+{
+  "source": "my-budget",
+  "doneFill": "FF00FF00",
+  "earlyPayment": "^paid early$",
+  "openingRow": "^before$",
+  "accounts": [
+    { "key": "main", "name": "Main bank", "kind": "bank", "main": true, "bank": "Main bank" },
+    { "key": "card", "name": "Blue card", "kind": "card" },
+    { "key": "safe", "name": "Emergency money", "kind": "set_aside", "parent": "main" },
+    { "key": "family", "name": "Kept with family", "kind": "savings" },
+    { "key": "funds", "name": "Funds", "kind": "investment" }
+  ],
+  "rules": {
+    "income": [
+      { "match": "^salary", "kind": "salary" },
+      { "match": "^last month", "kind": "carry" }
+    ],
+    "plan": [
+      { "match": "^rent", "kind": "bill" },
+      { "match": "^blue card early", "kind": "early_payment", "account": "card" },
+      { "match": "^blue card", "kind": "card", "account": "card" },
+      { "match": "^day to day", "kind": "personal" },
+      { "match": "^family", "kind": "savings", "account": "family" },
+      { "match": "^next month", "kind": "carry" }
+    ],
+    "balances": [
+      { "match": "^emergency", "account": "safe" },
+      { "match": "^funds", "account": "funds" }
+    ]
+  },
+  "layouts": {
+    "usual": {
+      "income": { "name": "A", "amount": "B", "rows": [3, 8] },
+      "plan": { "name": "D", "amount": "E", "rows": [3, 12] },
+      "totals": { "income": "B1", "plan": "E1", "left": "F1", "now": "G1" },
+      "lists": [{ "line": "^day to day", "name": "A", "amount": "B", "npr": "C", "rows": [12, 30] }],
+      "cards": [{ "account": "card", "name": "H", "amount": "I", "rows": [5, 30], "bill": "I1", "spent": "I2", "limit": "I3" }],
+      "savings": [{ "account": "family", "date": "K", "name": "L", "amount": "M", "npr": "N", "rows": [3, 20], "total": "M1" }],
+      "balances": { "name": "P", "amount": "Q", "rows": [3, 6] }
+    }
+  },
+  "tabs": [
+    {
+      "title": "March",
+      "month": "2026-03",
+      "layout": "usual",
+      "shares": { "B13": ["F13", "Asha"] },
+      "cells": { "B14": { "toCheck": true, "note": "Which bank paid for this?" } },
+      "explain": { "savings: family": "The sheet's total leaves out the last row." }
+    }
+  ],
+  "exchanges": [
+    { "month": "2026-03", "person": "Asha", "sent": 1000, "received": 1500, "rate": 1.6, "wentTo": "Main bank", "entries": ["B12"] }
+  ],
+  "moves": [{ "month": "2026-03", "account": "family", "name": "Taken out", "amount": -800, "currency": "NPR" }]
+}

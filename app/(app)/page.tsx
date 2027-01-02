@@ -15,7 +15,7 @@ import { TypeLimits } from "@/components/type-limits";
 import { TypeBreakdown } from "@/components/type-breakdown";
 import { Button } from "@/components/ui/button";
 import { getMoney } from "@/lib/currency";
-import { getAllBanks, getEverydayTotals, getLimit, getTrackerDays, getTrips, getTypeLimits } from "@/lib/data";
+import { getAllBanks, getBudgetMonths, getEverydayTotals, getLimit, getTrackerDays, getTrips, getTypeLimits } from "@/lib/data";
 import {
   addDays,
   calendarDays,
@@ -59,13 +59,14 @@ export default async function OverviewPage({ searchParams }: PageProps<"/">) {
     ? addDays(dayOfMonthIn(previous, Number(today.slice(8))), 1)
     : previousRange.to;
 
-  const [allBanks, trips, items, before, limit, typeLimits] = await Promise.all([
+  const [allBanks, trips, items, before, limit, typeLimits, budgets] = await Promise.all([
     getAllBanks(user.id),
     getTrips(user.id),
     getTrackerDays(user.id, null, { month }, MONTH_LIMIT),
     getEverydayTotals(user.id, previousRange.from, previousUntil),
     getLimit(user.id, month),
     getTypeLimits(user.id, month),
+    getBudgetMonths(user.id),
   ]);
   const banks = allBanks.filter((bank) => bank.tripId === null);
   // Linked trips are already in the total.
@@ -149,6 +150,11 @@ export default async function OverviewPage({ searchParams }: PageProps<"/">) {
                 {/* Nothing here for an earlier month without a limit. */}
                 <MonthlyLimit limit={limit} spent={items.total} month={month} today={today} />
               </div>
+              {budgets.includes(month) && (
+                <div className="mt-3">
+                  <NavRow href={`/budget?month=${month}`}>Budget for {monthName(month)}</NavRow>
+                </div>
+              )}
             </>
           }
         >
